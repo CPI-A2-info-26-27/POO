@@ -5,29 +5,29 @@
 
 class CellState {
 public:
-    virtual ~CellState() = default;
+    virtual ~CellState();
     virtual bool isAlive() const = 0;
-    virtual bool isStone() const { return false; }
+    virtual bool isStone() const;
     virtual std::string symbol() const = 0;
 };
 
 class AliveState : public CellState {
 public:
-    bool isAlive() const override { return true; }
-    std::string symbol() const override { return "🟩 "; }
+    bool isAlive() const override;
+    std::string symbol() const override;
 };
 
 class DeadState : public CellState {
 public:
-    bool isAlive() const override { return false; }
-    std::string symbol() const override { return "🟥 "; }
+    bool isAlive() const override;
+    std::string symbol() const override;
 };
 
 class StoneState : public CellState {
 public:
-    bool isAlive() const override { return false; }
-    bool isStone() const override { return true; }
-    std::string symbol() const override { return "⬛ "; }
+    bool isAlive() const override;
+    bool isStone() const override;
+    std::string symbol() const override;
 };
 
 extern const AliveState ALIVE_STATE;

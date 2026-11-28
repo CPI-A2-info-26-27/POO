@@ -1,15 +1,14 @@
 #include <iostream>
 #include <vector>
-#include "Cell.h"
-#include "CellState.h"
-#include "Rules.h"
+#include "Cell.cpp"
+#include "CellState.cpp"
+#include "Rules.cpp"
 
 int main()
 {
     const int W = 5, H = 5;
     Rules rules;
 
-    // Build a 5x5 grid, all dead to start.
     std::vector<std::vector<Cell>> grid;
     grid.reserve(H);
     for (int y = 0; y < H; ++y) {
@@ -20,7 +19,6 @@ int main()
         grid.push_back(std::move(row));
     }
 
-    // Link the 8 neighbors of every cell.
     for (int y = 0; y < H; ++y)
         for (int x = 0; x < W; ++x)
             for (int dy = -1; dy <= 1; ++dy)
@@ -31,11 +29,9 @@ int main()
                     grid[y][x].addNeighbor(&grid[ny][nx]);
                 }
 
-    // A horizontal "blinker": three alive cells in the middle row.
     grid[2][1] = Cell(&ALIVE_STATE);
     grid[2][2] = Cell(&ALIVE_STATE);
     grid[2][3] = Cell(&ALIVE_STATE);
-    // Re-link the replaced cells (assignment above dropped their neighbors).
     for (int x = 1; x <= 3; ++x)
         for (int dy = -1; dy <= 1; ++dy)
             for (int dx = -1; dx <= 1; ++dx) {

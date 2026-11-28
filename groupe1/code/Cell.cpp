@@ -1,13 +1,42 @@
-#include "Cell.h"
+#ifndef CELL_CPP
+#define CELL_CPP
+
+#include <list>
+#include "CellState.cpp"
 #include "Rules.cpp"
 
-Cell::Cell(const CellState* initial) : state(initial), nextState(initial) {}
+class Cell {
+private:
+    const CellState* state;
+    const CellState* nextState;
+    std::list<Cell*> neighbors;
 
-void Cell::computeNext(const Rules& rules)
-{
-    int alive = 0;
-    for (const Cell* n : neighbors)
-        if (n->isAlive())
-            alive++;
-    nextState = rules.next(*state, alive);
-}
+public:
+    explicit Cell(const CellState* initial) : state(initial), nextState(initial) {}
+
+    bool isAlive() const {
+        return state->isAlive();
+    }
+
+    const CellState* getState() const {
+        return state;
+    }
+
+    void addNeighbor(Cell* c) {
+        neighbors.push_back(c);
+    }
+
+    void computeNext(const Rules& rules) {
+        int alive = 0;
+        for (const Cell* n : neighbors)
+            if (n->isAlive())
+                alive++;
+        nextState = rules.next(*state, alive);
+    }
+
+    void applyNext() {
+        state = nextState;
+    }
+};
+
+#endif

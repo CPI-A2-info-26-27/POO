@@ -72,7 +72,7 @@ public:
             int roll = std::rand() % 9;
             if (withStones && roll == 0)
                 states.push_back(&STONE_STATE);
-            else if (std::rand() % 2 == 0)
+            else if (std::rand() % 10 == 0)
                 states.push_back(&ALIVE_STATE);
             else
                 states.push_back(&DEAD_STATE);

@@ -8,9 +8,9 @@
 #include <algorithm>
 #include <cstdlib>
 
-#include "Cell.cpp"
-#include "CellState.cpp"
-#include "Rules.cpp"
+#include "cell.cpp"
+#include "cellstate.cpp"
+#include "rules.cpp"
 
 class Organism {
 private:

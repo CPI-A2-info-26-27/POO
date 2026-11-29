@@ -1,7 +1,7 @@
 #ifndef RULES_H
 #define RULES_H
 
-#include "CellState.h"
+#include "cellstate.h"
 
 class Rules {
 public:

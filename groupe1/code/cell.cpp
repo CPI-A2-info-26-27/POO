@@ -2,8 +2,8 @@
 #define CELL_CPP
 
 #include <list>
-#include "CellState.cpp"
-#include "Rules.cpp"
+#include "cellstate.cpp"
+#include "rules.cpp"
 
 class Cell {
 private:

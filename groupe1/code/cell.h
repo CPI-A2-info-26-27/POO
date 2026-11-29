@@ -2,7 +2,7 @@
 #define CELL_H
 
 #include <list>
-#include "CellState.h"
+#include "cellstate.h"
 
 class Rules;
 

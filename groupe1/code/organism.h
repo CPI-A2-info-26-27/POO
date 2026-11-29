@@ -3,8 +3,8 @@
 
 #include <string>
 #include <vector>
-#include "Cell.h"
-#include "Rules.h"
+#include "cell.h"
+#include "rules.h"
 
 class Organism {
 private:

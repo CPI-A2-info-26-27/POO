@@ -2,7 +2,7 @@
 #include <ctime>
 #include <iostream>
 #include <string>
-#include "Organism.cpp"
+#include "organism.cpp"
 
 int main(int argc, char* argv[])
 {

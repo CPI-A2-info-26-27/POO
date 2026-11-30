@@ -1,8 +1,8 @@
 #include <iostream>
 #include <vector>
-#include "Cell.h"
-#include "CellState.h"
-#include "Rules.h"
+#include "cell.h"
+#include "cellstate.h"
+#include "rules.h"
 
 int main()
 {

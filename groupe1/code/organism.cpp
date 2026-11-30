@@ -18,6 +18,7 @@ private:
     int length;
     int width;
     bool withStones;
+    bool torique = false;   // true : les bords se rejoignent (haut/bas, gauche/droite)
     std::vector<Cell*> grid;
     const Rules& rules;
     std::vector<std::vector<bool>> history;
@@ -33,7 +34,13 @@ private:
                     continue;
                 int r = row + dr;
                 int c = col + dc;
-                if (r >= 0 && r < length && c >= 0 && c < width)
+                if (torique) {
+                    // On "replie" les coordonnées : -1 devient la dernière ligne, length devient 0...
+                    r = (r + length) % length;
+                    c = (c + width) % width;
+                    at(row, col)->addNeighbor(at(r, c));
+                }
+                else if (r >= 0 && r < length && c >= 0 && c < width)
                     at(row, col)->addNeighbor(at(r, c));
             }
     }
@@ -121,6 +128,15 @@ public:
         width = cols;
         buildGrid(states);
         return true;
+    }
+
+    // À appeler avant de créer la grille (init_organism / init_from_file).
+    void setTorique(bool t) {
+        torique = t;
+    }
+
+    bool isTorique() const {
+        return torique;
     }
 
     int getLength() const {

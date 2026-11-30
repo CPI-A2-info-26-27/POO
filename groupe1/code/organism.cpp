@@ -233,6 +233,29 @@ public:
         return stones;
     }
 
+    // Écrit la grille actuelle dans un fichier, au même format que l'entrée :
+    // "lignes colonnes" sur la première ligne, puis une ligne de 0/1/2 par rangée.
+    // Renvoie false si le fichier n'a pas pu être créé.
+    bool saveToFile(const std::string& path) const {
+        std::ofstream file(path);
+        if (!file)
+            return false;
+
+        file << length << ' ' << width << '\n';
+        for (int row = 0; row < length; ++row) {
+            for (int col = 0; col < width; ++col) {
+                int value = 0;                       // 0 = morte
+                if (isStoneAt(row, col))      value = 2;   // 2 = pierre
+                else if (isAliveAt(row, col)) value = 1;   // 1 = vivante
+                file << value;
+                if (col < width - 1)
+                    file << ' ';
+            }
+            file << '\n';
+        }
+        return true;
+    }
+
     bool alreadySeen() const {
         auto last = history.end() - 1;
         return std::find(history.begin(), last, history[step]) != last;

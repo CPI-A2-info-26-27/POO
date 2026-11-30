@@ -389,19 +389,20 @@ public:
 
     // Pendant l'accrochage, on découpe la coque en 3 morceaux (Joy-Con gauche,
     // tablette, Joy-Con droite) et on fait descendre les Joy-Con le long des rails.
-    void drawConsole(sf::RenderTarget& t, const Console& c, const sf::Texture& screen) override {
+    void drawConsole(sf::RenderTarget& t, const Console& c, const sf::Texture& blank,
+                     const sf::Texture& top, const sf::Texture* bottom) override {
         sf::Transform shakeMove;
         if (shake > 0)
             shakeMove.translate(0, 3 * std::sin(shake * 120));
         if (phase != Phase::Attach) {
-            c.draw(t, screen, screen);
+            HomeMenu::drawConsole(t, c, blank, top, bottom);
             return;
         }
         sf::Vector2f size = c.getSize();
         if (shell.getSize().x != (unsigned)size.x)
             shell.create((unsigned)size.x, (unsigned)size.y);
         shell.clear(sf::Color::Transparent);
-        c.draw(shell, screen, screen);
+        c.draw(shell, blank, blank);              // pendant l'accrochage, l'écran reste éteint
         shell.display();
         // Les morceaux suivent la forme de la Switch (voir switch.cpp) :
         // Joy-Con gauche jusqu'à x = 158, tablette jusqu'à 1162, Joy-Con droite après.

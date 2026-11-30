@@ -14,6 +14,7 @@
 #include "../gui/scene_replay.cpp"
 #include "../gui/scene_settings.cpp"
 #include "../gui/scene_simulation.cpp"
+#include "ds_home.cpp"
 #include "switch_home.cpp"
 
 // L'application V2 : la même que la V1 (dossier gui/), avec en plus
@@ -34,6 +35,7 @@ private:
     std::unique_ptr<HomeMenu> home;   // V2 : accueil de la console (vide si elle n'en a pas encore)
     bool inHome = false;              // V2 : true quand on est sur l'accueil
     sf::RenderTexture homeImage;      // V2 : image haute définition de l'accueil
+    sf::RenderTexture secondImage;    // V2 : pareil pour le 2e écran (DS)
     sf::Texture blackScreen;          // V2 : écran éteint, affiché sous l'accueil
     ConsolePicker picker;             // écran de choix de la console au lancement
     bool picking = true;              // true tant que la console n'est pas choisie
@@ -99,8 +101,10 @@ private:
         openHome();
     }
 
-    // V2 : la "fabrique" des accueils. Pour l'instant seule la Switch a le sien.
+    // V2 : la "fabrique" des accueils (même ordre que makeConsole).
     static std::unique_ptr<HomeMenu> makeHome(int index) {
+        if (index == 1)
+            return std::make_unique<DSHome>();
         if (index == 2)
             return std::make_unique<SwitchHome>();
         return nullptr;
@@ -115,6 +119,8 @@ private:
             sf::Vector2u size = home->getDisplaySize();
             homeImage.create(size.x, size.y);
             homeImage.setSmooth(true);
+            secondImage.create(size.x, size.y);
+            secondImage.setSmooth(true);
             sf::Image black;
             black.create(console->getResolution().x, console->getResolution().y, sf::Color::Black);
             blackScreen.loadFromImage(black);
@@ -305,12 +311,10 @@ private:
                 else
                     goTo(scene->onButton(b));
             }
-            else if (inHome && area.contains(p)) {
-                // V2 : toucher sur l'écran d'accueil, converti en coordonnées de l'image
-                sf::Vector2u size = home->getDisplaySize();
-                doHomeAction(home->onScreenClick({(p.x - area.left) * size.x / area.width,
-                                                  (p.y - area.top) * size.y / area.height}));
-            }
+            else if (inHome && area.contains(p))
+                doHomeAction(home->onScreenClick(toHomeImage(p, area)));   // V2 : toucher l'écran
+            else if (inHome && console->getScreenCount() == 2 && console->getSecondScreenArea().contains(p))
+                doHomeAction(home->onSecondScreenClick(toHomeImage(p, console->getSecondScreenArea())));
             else if (inHome)
                 return;
             else if (console->screenPixelAt(p, sx, sy))
@@ -350,6 +354,12 @@ private:
         resizeWindow(size);
     }
 
+    // V2 : convertit un point de la fenêtre en coordonnées de l'image de l'accueil.
+    sf::Vector2f toHomeImage(sf::Vector2f p, sf::FloatRect area) const {
+        sf::Vector2u size = home->getDisplaySize();
+        return {(p.x - area.left) * size.x / area.width, (p.y - area.top) * size.y / area.height};
+    }
+
     // V2 : met à jour et dessine l'accueil, puis le colle à la place de l'écran de la console.
     void drawHome(float dt) {
         doHomeAction(home->update(dt));
@@ -358,12 +368,14 @@ private:
         homeImage.clear(sf::Color::Black);
         home->drawScreen(homeImage);
         homeImage.display();
-        home->drawConsole(window, *console, blackScreen);
-        sf::FloatRect area = console->getScreenArea();
-        sf::Sprite sprite(homeImage.getTexture());
-        sprite.setPosition(area.left, area.top);
-        sprite.setScale(area.width / homeImage.getSize().x, area.height / homeImage.getSize().y);
-        window.draw(sprite);
+        bool two = console->getScreenCount() == 2;
+        if (two) {                                    // la DS : l'écran tactile aussi
+            secondImage.clear(sf::Color::Black);
+            home->drawSecondScreen(secondImage);
+            secondImage.display();
+        }
+        home->drawConsole(window, *console, blackScreen, homeImage.getTexture(),
+                          two ? &secondImage.getTexture() : nullptr);
     }
 
 public:

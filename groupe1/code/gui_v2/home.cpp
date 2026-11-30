@@ -158,10 +158,36 @@ public:
     // Dessine l'écran d'accueil.
     virtual void drawScreen(sf::RenderTarget& t) = 0;
 
-    // Dessine la coque de la console. Par défaut, la console normale ;
-    // une console peut la redéfinir pour animer sa coque (Joy-Con qui s'accrochent...).
-    virtual void drawConsole(sf::RenderTarget& t, const Console& c, const sf::Texture& screen) {
-        c.draw(t, screen, screen);
+    // 2e écran (l'écran tactile de la DS). Par défaut : éteint.
+    virtual void drawSecondScreen(sf::RenderTarget& t) {
+        t.clear(sf::Color::Black);
+    }
+
+    // Toucher sur le 2e écran, en coordonnées de l'image.
+    virtual HomeAction onSecondScreenClick(sf::Vector2f p) {
+        (void)p;
+        return HomeAction::None;
+    }
+
+    // Colle une image haute définition à la place d'un écran de la coque.
+    static void pasteScreen(sf::RenderTarget& t, const sf::Texture& image, sf::FloatRect area) {
+        sf::Sprite sprite(image);
+        sprite.setPosition(area.left, area.top);
+        sprite.setScale(area.width / image.getSize().x, area.height / image.getSize().y);
+        t.draw(sprite);
+    }
+
+    // Dessine la coque de la console avec les images de l'accueil dans ses écrans.
+    //   blank  : écran éteint, de la résolution de la console (pour la coque de la V1)
+    //   top    : image du 1er écran ; bottom : image du 2e écran (nullptr s'il n'y en a pas)
+    // Une console peut redéfinir cette méthode pour animer sa coque
+    // (Joy-Con qui s'accrochent, couvercle de la DS qui s'ouvre...).
+    virtual void drawConsole(sf::RenderTarget& t, const Console& c, const sf::Texture& blank,
+                             const sf::Texture& top, const sf::Texture* bottom) {
+        c.draw(t, blank, blank);
+        pasteScreen(t, top, c.getScreenArea());
+        if (bottom)
+            pasteScreen(t, *bottom, c.getSecondScreenArea());
     }
 
     // Le bouton HOME de la coque est-il sous la souris ?

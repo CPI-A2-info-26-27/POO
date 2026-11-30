@@ -6,3 +6,4 @@ groupe1/code/*.dll
 groupe1/code/**/*_out/
 groupe1/code/*_out/
 groupe1/code/tests
+groupe1/code/gameboy_v2

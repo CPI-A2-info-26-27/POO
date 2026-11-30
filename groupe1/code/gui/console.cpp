@@ -1,0 +1,132 @@
+#ifndef CONSOLE_CPP
+#define CONSOLE_CPP
+
+#include <SFML/Graphics.hpp>
+#include <cctype>
+#include <cmath>
+#include <set>
+#include <string>
+#include "buttons.cpp"
+#include "pixelfont.cpp"
+#include "screen.cpp"
+
+// Classe abstraite : une console (Game Boy, DS, Switch...).
+// Une console sait :
+//   - dessiner sa coque et y placer l'écran du jeu ;
+//   - dire quel bouton se trouve sous la souris.
+// Le jeu (les scènes) ne dépend jamais d'une console précise :
+// pour ajouter une console, on crée une nouvelle classe fille, sans rien
+// modifier d'autre (principe ouvert/fermé de SOLID).
+class Console {
+protected:
+    std::set<Button> pressed;   // boutons actuellement enfoncés (pour l'animation)
+    PixelFont font;
+
+    // --- Petits outils de dessin partagés par toutes les consoles ---
+
+    // Rectangle dont chaque coin a son propre arrondi
+    // (la Game Boy a un coin en bas à droite très arrondi).
+    static sf::ConvexShape roundedRect(sf::FloatRect r, float tl, float tr, float br, float bl,
+                                       sf::Color color) {
+        const int STEPS = 10;               // points par quart de cercle
+        const float PI = 3.14159265f;
+        sf::ConvexShape shape;
+        shape.setPointCount(4 * STEPS);
+        struct Corner { float cx, cy, radius, startAngle; };
+        Corner corners[4] = {
+            {r.left + tl,           r.top + tl,            tl, PI},          // haut gauche
+            {r.left + r.width - tr, r.top + tr,            tr, 1.5f * PI},   // haut droit
+            {r.left + r.width - br, r.top + r.height - br, br, 0.f},         // bas droit
+            {r.left + bl,           r.top + r.height - bl, bl, 0.5f * PI},   // bas gauche
+        };
+        int k = 0;
+        for (const Corner& c : corners)
+            for (int i = 0; i < STEPS; i++) {
+                float a = c.startAngle + (PI / 2) * i / (STEPS - 1);
+                shape.setPoint(k++, {c.cx + c.radius * std::cos(a), c.cy + c.radius * std::sin(a)});
+            }
+        shape.setFillColor(color);
+        return shape;
+    }
+
+    // "Gélule" (rectangle aux bouts ronds), éventuellement penchée : boutons Start/Select.
+    static sf::ConvexShape capsule(sf::Vector2f center, float length, float thickness,
+                                   float angleDeg, sf::Color color) {
+        float r = thickness / 2;
+        sf::ConvexShape shape = roundedRect({-length / 2, -r, length, thickness}, r, r, r, r, color);
+        shape.setRotation(angleDeg);
+        shape.setPosition(center);
+        return shape;
+    }
+
+    static sf::CircleShape circle(sf::Vector2f center, float radius, sf::Color color) {
+        sf::CircleShape c(radius, 40);
+        c.setOrigin(radius, radius);
+        c.setPosition(center);
+        c.setFillColor(color);
+        return c;
+    }
+
+    // Écrit du texte sur la coque avec la même police pixel que l'écran.
+    void drawLabel(sf::RenderTarget& target, const std::string& text, sf::Vector2f pos,
+                   float pixel, sf::Color color, bool centered = true) const {
+        float width = PixelFont::textWidth(text) * pixel;
+        float x0 = centered ? pos.x - width / 2 : pos.x;
+        sf::VertexArray quads(sf::Quads);
+        for (size_t k = 0; k < text.size(); k++) {
+            char c = (char)std::toupper((unsigned char)text[k]);
+            float left = x0 + k * (PixelFont::WIDTH + 1) * pixel;
+            for (int py = 0; py < PixelFont::HEIGHT; py++)
+                for (int px = 0; px < PixelFont::WIDTH; px++)
+                    if (font.isOn(c, px, py)) {
+                        float x = left + px * pixel, y = pos.y + py * pixel;
+                        quads.append({{x, y}, color});
+                        quads.append({{x + pixel, y}, color});
+                        quads.append({{x + pixel, y + pixel}, color});
+                        quads.append({{x, y + pixel}, color});
+                    }
+        }
+        target.draw(quads);
+    }
+
+public:
+    virtual ~Console() = default;
+
+    virtual std::string getName() const = 0;
+
+    // Taille totale du dessin de la console (la fenêtre s'adapte).
+    virtual sf::Vector2f getSize() const = 0;
+
+    // Où l'écran 160x144 est affiché dans la coque (position et taille).
+    virtual sf::FloatRect getScreenArea() const = 0;
+
+    // Dessine la coque, les boutons, et l'image de l'écran.
+    virtual void draw(sf::RenderTarget& target, const sf::Texture& screen) const = 0;
+
+    // Quel bouton est sous le point p ? Renvoie false s'il n'y en a pas.
+    virtual bool buttonAt(sf::Vector2f p, Button& result) const = 0;
+
+    void press(Button b) {
+        pressed.insert(b);
+    }
+
+    void release(Button b) {
+        pressed.erase(b);
+    }
+
+    bool isPressed(Button b) const {
+        return pressed.count(b) > 0;
+    }
+
+    // Convertit un point de la fenêtre en pixel de l'écran 160x144 (pour cliquer sur la grille).
+    bool screenPixelAt(sf::Vector2f p, int& x, int& y) const {
+        sf::FloatRect area = getScreenArea();
+        if (!area.contains(p))
+            return false;
+        x = (int)((p.x - area.left) * Screen::WIDTH / area.width);
+        y = (int)((p.y - area.top) * Screen::HEIGHT / area.height);
+        return true;
+    }
+};
+
+#endif

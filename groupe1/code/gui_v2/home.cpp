@@ -128,7 +128,10 @@ inline void drawGameArt(sf::RenderTarget& t, sf::FloatRect r, int game) {
 // ----- L'écran d'accueil d'une console -----
 
 // Ce que l'accueil demande à l'application.
-enum class HomeAction { None, StartLife, StartOther };
+// StartLife   : lancer (ou reprendre) le jeu de la vie
+// RestartLife : relancer le jeu de la vie depuis le début (cartouche réinsérée)
+// StartOther  : lancer un autre jeu (étape E)
+enum class HomeAction { None, StartLife, RestartLife, StartOther };
 
 // Classe abstraite : l'écran d'accueil d'une console (V2).
 // Chaque console a le sien (Switch, DS, Game Boy), avec ses animations.
@@ -157,6 +160,12 @@ public:
 
     // Dessine l'écran d'accueil.
     virtual void drawScreen(sf::RenderTarget& t) = 0;
+
+    // Clic de la souris ailleurs que sur un écran ou un bouton (coordonnées du dessin).
+    virtual HomeAction onCanvasClick(sf::Vector2f p) {
+        (void)p;
+        return HomeAction::None;
+    }
 
     // 2e écran (l'écran tactile de la DS). Par défaut : éteint.
     virtual void drawSecondScreen(sf::RenderTarget& t) {
@@ -188,6 +197,19 @@ public:
         pasteScreen(t, top, c.getScreenArea());
         if (bottom)
             pasteScreen(t, *bottom, c.getSecondScreenArea());
+    }
+
+    // Pendant le jeu de la vie : dessine la coque (par défaut, comme dans la V1).
+    // La Game Boy s'en sert pour garder la cartouche dans la console.
+    virtual void drawGameConsole(sf::RenderTarget& t, const Console& c, const sf::Texture& screen,
+                                 const sf::Texture& second) {
+        c.draw(t, screen, second);
+    }
+
+    // Partie du dessin à afficher dans la fenêtre (la "caméra").
+    // Par défaut : la console seule. La Game Boy l'agrandit pour montrer ses cartouches.
+    virtual sf::FloatRect getCanvas(const Console& c) const {
+        return {0, 0, c.getSize().x, c.getSize().y};
     }
 
     // Le bouton HOME de la coque est-il sous la souris ?

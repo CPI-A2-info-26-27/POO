@@ -15,6 +15,7 @@
 #include "../gui/scene_settings.cpp"
 #include "../gui/scene_simulation.cpp"
 #include "ds_home.cpp"
+#include "gameboy_home.cpp"
 #include "switch_home.cpp"
 
 // L'application V2 : la même que la V1 (dossier gui/), avec en plus
@@ -103,6 +104,8 @@ private:
 
     // V2 : la "fabrique" des accueils (même ordre que makeConsole).
     static std::unique_ptr<HomeMenu> makeHome(int index) {
+        if (index == 0)
+            return std::make_unique<GameBoyHome>();
         if (index == 1)
             return std::make_unique<DSHome>();
         if (index == 2)
@@ -131,7 +134,11 @@ private:
 
     // V2 : l'accueil a demandé quelque chose.
     void doHomeAction(HomeAction action) {
-        if (action == HomeAction::StartLife) {
+        if (action == HomeAction::RestartLife) {
+            inHome = false;
+            goTo(SceneId::Boot);         // on repart de l'écran de démarrage du jeu
+        }
+        else if (action == HomeAction::StartLife) {
             inHome = false;
             if (!scene)
                 goTo(SceneId::Boot);     // premier lancement : écran de démarrage du jeu
@@ -316,7 +323,7 @@ private:
             else if (inHome && console->getScreenCount() == 2 && console->getSecondScreenArea().contains(p))
                 doHomeAction(home->onSecondScreenClick(toHomeImage(p, console->getSecondScreenArea())));
             else if (inHome)
-                return;
+                doHomeAction(home->onCanvasClick(p));        // V2 : clic à côté (cartouches)
             else if (console->screenPixelAt(p, sx, sy))
                 goTo(scene->onScreenClick(sx, sy));
             else if (console->secondScreenPixelAt(p, sx, sy))   // le stylet sur l'écran tactile
@@ -330,13 +337,19 @@ private:
 
     // Garde les proportions de la console quand on redimensionne la fenêtre
     // (bandes noires sur les côtés si besoin).
+    // V2 : la partie visible (la "caméra") peut être choisie par l'accueil.
     void fitView() {
-        sf::Vector2f size = picking ? picker.getSize() : console->getSize();
+        sf::FloatRect canvas(0, 0, console->getSize().x, console->getSize().y);
+        if (picking)
+            canvas = {0, 0, picker.getSize().x, picker.getSize().y};
+        else if (home)
+            canvas = home->getCanvas(*console);
+        sf::Vector2f size(canvas.width, canvas.height);
         sf::Vector2u win = window.getSize();
         float sx = win.x / size.x, sy = win.y / size.y;
         float scale = std::min(sx, sy);
         float w = size.x * scale / win.x, h = size.y * scale / win.y;
-        sf::View view(sf::FloatRect(0, 0, size.x, size.y));
+        sf::View view(canvas);
         view.setViewport(sf::FloatRect((1 - w) / 2, (1 - h) / 2, w, h));
         window.setView(view);
     }
@@ -393,6 +406,8 @@ public:
 
             float dt = clock.restart().asSeconds();
             window.clear(sf::Color(28, 28, 34));
+            if (home && !picking)
+                fitView();                    // V2 : la caméra de l'accueil peut bouger
             if (picking)
                 picker.draw(window);
             else if (inHome)
@@ -402,7 +417,10 @@ public:
                 scene->draw(screen);
                 if (console->getScreenCount() == 2)
                     scene->drawSecondScreen(second);
-                console->draw(window, screen.getTexture(), second.getTexture());
+                if (home)                     // V2 : l'accueil peut ajouter des choses (cartouche)
+                    home->drawGameConsole(window, *console, screen.getTexture(), second.getTexture());
+                else
+                    console->draw(window, screen.getTexture(), second.getTexture());
             }
             window.display();
         }

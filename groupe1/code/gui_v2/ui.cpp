@@ -2,9 +2,11 @@
 #define UI_CPP
 
 #include <SFML/Graphics.hpp>
+#include <cctype>
 #include <cmath>
 #include <ctime>
 #include <string>
+#include "../gui/pixelfont.cpp"
 
 // Petits outils de dessin pour les écrans d'accueil de la V2.
 // Les accueils sont dessinés en haute définition (1280 x 720), avec une vraie
@@ -143,6 +145,28 @@ inline void wifi(sf::RenderTarget& t, sf::Vector2f c, sf::Color color) {
         t.draw(arc);
     }
     t.draw(circle(c + sf::Vector2f(0, -1), 2, color));
+}
+
+// Texte avec la police pixel de la V1 (pour l'écran de la Game Boy et la coque).
+inline void pixelText(sf::RenderTarget& t, const std::string& str, sf::Vector2f pos, float pixel,
+                      sf::Color color, bool centered = true) {
+    static PixelFont font;
+    float x0 = centered ? pos.x - PixelFont::textWidth(str) * pixel / 2 : pos.x;
+    sf::VertexArray quads(sf::Quads);
+    for (size_t k = 0; k < str.size(); k++) {
+        char c = (char)std::toupper((unsigned char)str[k]);
+        float left = x0 + k * (PixelFont::WIDTH + 1) * pixel;
+        for (int py = 0; py < PixelFont::HEIGHT; py++)
+            for (int px = 0; px < PixelFont::WIDTH; px++)
+                if (font.isOn(c, px, py)) {
+                    float x = left + px * pixel, y = pos.y + py * pixel;
+                    quads.append({{x, y}, color});
+                    quads.append({{x + pixel, y}, color});
+                    quads.append({{x + pixel, y + pixel}, color});
+                    quads.append({{x, y + pixel}, color});
+                }
+    }
+    t.draw(quads);
 }
 
 }  // namespace ui

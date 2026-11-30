@@ -1,9 +1,9 @@
 // Tests unitaires du jeu de la vie (groupe 1).
-// Chaque test prépare une petite grille, fait avancer le jeu,
-// puis vérifie le résultat attendu. Le programme affiche OK ou ECHEC pour chaque test.
+// Les tests utilisent gridAfter(départ, n, attendu) : on donne une grille de départ,
+// un nombre d'itérations et la grille attendue. Le programme affiche OK ou ECHEC pour chaque test.
 //
 // Compilation : g++ -std=c++17 -Wall -Wextra -o tests tests.cpp
-// Lancement   : ./tests   (Windows : tests.exe)
+// Lancement   : ./tests   (Windows : tests.exe), depuis le dossier groupe1/code
 
 #include <cstdio>
 #include <iostream>
@@ -23,6 +23,51 @@ void check(bool condition, const std::string& testName) {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Fonctions de test PARAMÉTRÉES (demandées par l'énoncé) :
+// on donne une grille de départ, un nombre d'itérations n et la grille attendue.
+// La fonction fait avancer le jeu n fois puis compare case par case.
+// ---------------------------------------------------------------------------
+
+// Convertit la grille actuelle en liste de 0/1/2 (même codage que les fichiers).
+std::vector<int> currentValues(const Organism& o) {
+    std::vector<int> values;
+    for (int row = 0; row < o.getLength(); row++)
+        for (int col = 0; col < o.getWidth(); col++) {
+            if (o.isStoneAt(row, col))      values.push_back(2);
+            else if (o.isAliveAt(row, col)) values.push_back(1);
+            else                            values.push_back(0);
+        }
+    return values;
+}
+
+// Version "grilles écrites dans le code" : 0 = morte, 1 = vivante, 2 = pierre.
+bool gridAfter(int rows, int cols, const std::vector<int>& start, int n,
+               const std::vector<int>& expected, bool toroidal = false) {
+    Game game;
+    game.getOrganism().setToroidal(toroidal);
+    game.getOrganism().setStones(true);
+    game.newFromValues(rows, cols, start);
+    for (int i = 0; i < n; i++)
+        game.getOrganism().nextstep();   // on avance même si un cycle est détecté
+    return currentValues(game.getOrganism()) == expected;
+}
+
+// Version "fichiers" : même format que l'entrée du programme (ex : gen_10.txt).
+bool gridAfterFile(const std::string& startFile, int n, const std::string& expectedFile) {
+    ConwayRules rules;
+    Organism start("depart", 1, 1, rules, true);
+    Organism expected("attendu", 1, 1, rules, true);
+    std::string error;
+    if (!start.init_from_file(startFile, error) || !expected.init_from_file(expectedFile, error)) {
+        std::cout << "         " << error << '\n';
+        return false;
+    }
+    for (int i = 0; i < n; i++)
+        start.nextstep();
+    return currentValues(start) == currentValues(expected);
+}
+
 // 1. Les règles de Conway, testées directement sur ConwayRules.
 void testRules() {
     ConwayRules rules;
@@ -34,82 +79,100 @@ void testRules() {
     check(rules.next(STONE_STATE, 3) == &STONE_STATE, "regles : une pierre reste une pierre");
 }
 
-// 2. Un bloc 2x2 ne bouge jamais : la partie est "figee" (periode 1).
+// Quelques grilles utilisées par les tests.
+const std::vector<int> BLOCK = {
+    0, 0, 0, 0,
+    0, 1, 1, 0,
+    0, 1, 1, 0,
+    0, 0, 0, 0 };
+
+const std::vector<int> BLINKER_H = {   // clignotant horizontal
+    0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0,
+    0, 1, 1, 1, 0,
+    0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0 };
+
+const std::vector<int> BLINKER_V = {   // clignotant vertical
+    0, 0, 0, 0, 0,
+    0, 0, 1, 0, 0,
+    0, 0, 1, 0, 0,
+    0, 0, 1, 0, 0,
+    0, 0, 0, 0, 0 };
+
+const std::vector<int> GLIDER = {      // planeur en haut à gauche
+    0, 1, 0, 0, 0, 0,
+    0, 0, 1, 0, 0, 0,
+    1, 1, 1, 0, 0, 0,
+    0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0 };
+
+const std::vector<int> GLIDER_MOVED = {   // le même, décalé d'une case en diagonale
+    0, 0, 0, 0, 0, 0,
+    0, 0, 1, 0, 0, 0,
+    0, 0, 0, 1, 0, 0,
+    0, 1, 1, 1, 0, 0,
+    0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0 };
+
+// 2. Un bloc 2x2 ne bouge jamais, et Game le détecte comme "figé" (période 1).
 void testBlock() {
+    check(gridAfter(4, 4, BLOCK, 10, BLOCK), "bloc 2x2 : identique apres 10 generations");
+
     Game game;
-    game.newFromValues(4, 4, {
-        0, 0, 0, 0,
-        0, 1, 1, 0,
-        0, 1, 1, 0,
-        0, 0, 0, 0 });
+    game.newFromValues(4, 4, BLOCK);
     game.step();
-    check(game.isStable() && game.getPeriod() == 1, "bloc 2x2 : grille figee, periode 1");
+    check(game.isStable() && game.getPeriod() == 1, "bloc 2x2 : Game detecte une grille figee");
 }
 
-// 3. Le clignotant : horizontal -> vertical -> horizontal, donc periode 2.
+// 3. Le clignotant : horizontal -> vertical -> horizontal, donc période 2.
 void testBlinker() {
+    check(gridAfter(5, 5, BLINKER_H, 1, BLINKER_V), "clignotant : vertical apres 1 generation");
+    check(gridAfter(5, 5, BLINKER_H, 2, BLINKER_H), "clignotant : revient apres 2 generations");
+    check(gridAfter(5, 5, BLINKER_H, 51, BLINKER_V), "clignotant : vertical apres 51 generations");
+
     Game game;
-    game.newFromValues(5, 5, {
-        0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0,
-        0, 1, 1, 1, 0,
-        0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0 });
-
+    game.newFromValues(5, 5, BLINKER_H);
     game.step();
-    const Organism& o = game.getOrganism();
-    bool vertical = o.isAliveAt(1, 2) && o.isAliveAt(2, 2) && o.isAliveAt(3, 2)
-                 && !o.isAliveAt(2, 1) && !o.isAliveAt(2, 3);
-    check(vertical, "clignotant : vertical apres 1 generation");
-
     game.step();
-    check(game.isStable() && game.getPeriod() == 2, "clignotant : cycle de periode 2");
+    check(game.isStable() && game.getPeriod() == 2, "clignotant : Game detecte un cycle de periode 2");
 }
 
-// 4. Le planeur : apres 4 generations, meme forme decalee d'une case en bas a droite.
+// 4. Le planeur : après 4 générations, même forme décalée d'une case en diagonale.
 void testGlider() {
-    Game game;
-    std::vector<int> start(8 * 8, 0);
-    start[0 * 8 + 1] = 1;
-    start[1 * 8 + 2] = 1;
-    start[2 * 8 + 0] = 1;
-    start[2 * 8 + 1] = 1;
-    start[2 * 8 + 2] = 1;
-    game.newFromValues(8, 8, start);
-
-    for (int i = 0; i < 4; i++)
-        game.step();
-
-    // On compare chaque case avec la case de depart decalee de (1, 1).
-    const Organism& o = game.getOrganism();
-    bool moved = true;
-    for (int row = 0; row < 8; row++)
-        for (int col = 0; col < 8; col++) {
-            bool expected = row >= 1 && col >= 1 && start[(row - 1) * 8 + (col - 1)] == 1;
-            if (o.isAliveAt(row, col) != expected)
-                moved = false;
-        }
-    check(moved, "planeur : decale d'une case en diagonale apres 4 generations");
+    check(gridAfter(6, 6, GLIDER, 4, GLIDER_MOVED), "planeur : decale d'une case apres 4 generations");
 }
 
-// 5. Grille torique : les bords se touchent. Un clignotant coupe par le bord
-//    droit doit quand meme osciller.
+// 5. Grille torique : les bords se touchent. Un clignotant coupé par le bord
+//    droit doit quand même osciller.
 void testToroidal() {
-    Game game;
-    game.getOrganism().setToroidal(true);
-    game.newFromValues(5, 5, {
+    const std::vector<int> cut = {
         0, 0, 0, 0, 0,
         0, 0, 0, 0, 0,
-        1, 1, 0, 0, 1,     // colonnes 4, 0 et 1 : voisines grace au tore
+        1, 1, 0, 0, 1,     // colonnes 4, 0 et 1 : voisines grâce au tore
         0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0 });
-    game.step();
-    const Organism& o = game.getOrganism();
-    check(o.isAliveAt(1, 0) && o.isAliveAt(2, 0) && o.isAliveAt(3, 0),
-          "tore : le clignotant traverse le bord et devient vertical");
+        0, 0, 0, 0, 0 };
+    const std::vector<int> vertical = {
+        0, 0, 0, 0, 0,
+        1, 0, 0, 0, 0,
+        1, 0, 0, 0, 0,
+        1, 0, 0, 0, 0,
+        0, 0, 0, 0, 0 };
+    check(gridAfter(5, 5, cut, 1, vertical, true), "tore : le clignotant traverse le bord");
 }
 
-// 6. Fichiers : un fichier absent donne une erreur, et une grille
+// 6. Les pierres ne bougent jamais et bloquent les cellules.
+void testStones() {
+    const std::vector<int> start = {
+        0, 0, 0, 0,
+        2, 2, 2, 2,
+        0, 0, 0, 0,
+        0, 0, 0, 0 };
+    check(gridAfter(4, 4, start, 5, start), "pierres : une ligne de pierres ne change pas");
+}
+
+// 7. Fichiers : un fichier absent donne une erreur, et une grille
 //    sauvegardee puis rechargee est identique.
 void testFiles() {
     ConwayRules rules;
@@ -129,6 +192,11 @@ void testFiles() {
     check(saved && loaded && a.getGrid(0) == b.getGrid(0),
           "fichier : sauvegarder puis recharger redonne la meme grille");
     std::remove("test_sauvegarde.txt");
+
+    // Test paramétré par fichiers : le clignotant des exemples revient
+    // à lui-même après 2 générations.
+    check(gridAfterFile("exemples/clignotant.txt", 2, "exemples/clignotant.txt"),
+          "fichier : exemples/clignotant.txt apres 2 generations = depart");
 }
 
 int main() {
@@ -137,6 +205,7 @@ int main() {
     testBlinker();
     testGlider();
     testToroidal();
+    testStones();
     testFiles();
 
     std::cout << '\n';

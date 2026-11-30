@@ -11,7 +11,7 @@ if [ -d "$SFML" ]; then
 fi
 
 g++ -std=c++17 -O2 -Wall -Wextra main.cpp -o ../gameboy_v2 $FLAGS \
-    -lsfml-graphics -lsfml-window -lsfml-system
+    -lsfml-graphics -lsfml-window -lsfml-audio -lsfml-system
 echo "Build OK : groupe1/code/gameboy_v2"
 
 if [ "$1" = "run" ]; then

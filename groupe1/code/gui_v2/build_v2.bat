@@ -10,7 +10,7 @@ set GPP=g++
 if exist C:\mingw64\bin\g++.exe set GPP=C:\mingw64\bin\g++.exe
 set PATH=C:\mingw64\bin;%PATH%
 
-%GPP% -std=c++17 -O2 -Wall -Wextra main.cpp -o ..\gameboy_v2.exe -I"%SFML%\include" -L"%SFML%\lib" -lsfml-graphics -lsfml-window -lsfml-system
+%GPP% -std=c++17 -O2 -Wall -Wextra main.cpp -o ..\gameboy_v2.exe -I"%SFML%\include" -L"%SFML%\lib" -lsfml-graphics -lsfml-window -lsfml-audio -lsfml-system
 if errorlevel 1 (
     echo La compilation a echoue.
     pause
@@ -21,6 +21,9 @@ rem Le programme a besoin des DLL de SFML a cote de lui
 copy /y "%SFML%\bin\sfml-graphics-2.dll" .. >nul
 copy /y "%SFML%\bin\sfml-window-2.dll" .. >nul
 copy /y "%SFML%\bin\sfml-system-2.dll" .. >nul
+rem V2 : les sons (sfml-audio a besoin d'OpenAL)
+copy /y "%SFML%\bin\sfml-audio-2.dll" .. >nul
+copy /y "%SFML%\bin\openal32.dll" .. >nul
 rem ... et des DLL du compilateur qui vont avec (sinon Windows peut prendre
 rem celles d'un autre g++ installe sur le PC : erreur "point d'entree introuvable")
 if exist C:\mingw64\bin\libstdc++-6.dll (

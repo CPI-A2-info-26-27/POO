@@ -71,6 +71,7 @@ private:
     }
 
     void showToast(const std::string& message) {
+        playSound(Sfx::Error);
         toast = message;
         toastTime = 2.2f;
     }
@@ -78,10 +79,12 @@ private:
     // Le joueur a validé (bouton A, ou clic sur l'élément déjà choisi).
     HomeAction confirm() {
         if (row == 0) {
+            playSound(Sfx::Launch);
             setPhase(Phase::Launch);
             return HomeAction::None;     // le jeu démarre à la fin de l'animation
         }
         if (selectedIcon == ICON_COUNT - 1) {
+            playSound(Sfx::Click);
             setPhase(Phase::Sleep);      // mise en veille : écran noir
             return HomeAction::None;
         }
@@ -266,10 +269,12 @@ public:
         shake -= dt;
         // Petite secousse quand chaque Joy-Con s'accroche
         if (phase == Phase::Attach) {
-            if (time - dt < SLIDE && time >= SLIDE)
+            bool leftClick = time - dt < SLIDE && time >= SLIDE;
+            bool rightClick = time - dt < RIGHT_START + SLIDE && time >= RIGHT_START + SLIDE;
+            if (leftClick || rightClick) {
                 shake = 0.12f;
-            if (time - dt < RIGHT_START + SLIDE && time >= RIGHT_START + SLIDE)
-                shake = 0.12f;
+                playSound(Sfx::Click);           // le "clic" de la Joy-Con
+            }
             if (time > SCREEN_ON)
                 setPhase(Phase::Lock);
         }
@@ -293,6 +298,7 @@ public:
                 setPhase(Phase::Lock);
                 break;
             case Phase::Sleep:           // on réveille la console : retour à l'écran de veille
+                playSound(Sfx::Click);
                 lockCount = 0;
                 setPhase(Phase::Lock);
                 break;
@@ -304,10 +310,16 @@ public:
                     lockButton = b;
                     lockCount = 1;
                 }
-                if (lockCount >= 3)
+                if (lockCount >= 3) {
+                    playSound(Sfx::Select);
                     setPhase(Phase::Unlock);
+                }
+                else
+                    playSound(Sfx::Tick);
                 break;
             case Phase::Home:
+                if (b == Button::Left || b == Button::Right || b == Button::Up || b == Button::Down)
+                    playSound(Sfx::Tick);
                 if (b == Button::Left) {
                     if (row == 0) selectedTile = std::max(0, selectedTile - 1);
                     else selectedIcon = std::max(0, selectedIcon - 1);
@@ -335,6 +347,8 @@ public:
         for (int k = 0; k < GAME_COUNT; k++)
             if (tileRect(k).contains(p)) {
                 bool already = row == 0 && selectedTile == k;
+                if (!already)
+                    playSound(Sfx::Tick);
                 row = 0;
                 selectedTile = k;
                 return already ? confirm() : HomeAction::None;   // 2e toucher = lancer
@@ -343,6 +357,8 @@ public:
             sf::Vector2f d = p - iconCenter(k);
             if (d.x * d.x + d.y * d.y < 40 * 40) {
                 bool already = row == 1 && selectedIcon == k;
+                if (!already)
+                    playSound(Sfx::Tick);
                 row = 1;
                 selectedIcon = k;
                 return already ? confirm() : HomeAction::None;
@@ -427,6 +443,7 @@ public:
     }
 
     void returnHome(int game) override {
+        playSound(Sfx::Select);
         running = game;
         row = 0;
         selectedTile = game;

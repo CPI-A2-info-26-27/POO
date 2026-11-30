@@ -6,6 +6,7 @@
 #include <vector>
 #include "../gui/buttons.cpp"
 #include "../gui/console.cpp"
+#include "sound.cpp"
 #include "ui.cpp"
 
 // ----- Les jeux proposés sur l'écran d'accueil -----

@@ -277,9 +277,24 @@ public:
                 WIDE.width + (CLOSE.width - WIDE.width) * k, WIDE.height + (CLOSE.height - WIDE.height) * k};
     }
 
+    // true pendant la seule image où le temps passe le repère "mark" (pour jouer un son une fois).
+    bool crossed(float mark, float dt) const {
+        return time - dt < mark && time >= mark;
+    }
+
     HomeAction update(float dt) override {
         time += dt;
         clock += dt;
+        if (phase == Phase::Insert) {
+            if (crossed(SLIDE_END, dt))
+                playSound(Sfx::Clack);           // la cartouche touche le fond
+            if (crossed(SWITCH_START, dt))
+                playSound(Sfx::Click);           // l'interrupteur
+            if (crossed(POWER_ON, dt))
+                playSound(Sfx::Chime);           // petit air d'allumage
+        }
+        if (phase == Phase::Eject && crossed(0.3f, dt))
+            playSound(Sfx::Click);               // la cartouche se décroche
         if (phase == Phase::Insert && time > INSERT_END) {
             inserted = selected;
             if (selected == LIFE) {
@@ -307,6 +322,8 @@ public:
         }
         if (phase != Phase::Shelf)
             return HomeAction::None;
+        if (b == Button::Left || b == Button::Right || b == Button::Up || b == Button::Down)
+            playSound(Sfx::Tick);
         if (b == Button::Left || b == Button::Right)
             selected = (selected % 2 == 0) ? selected + 1 : selected - 1;
         else if (b == Button::Up || b == Button::Down)
@@ -326,6 +343,8 @@ public:
             if (std::abs(d.x) < CART_W * SHELF_SCALE / 2 && std::abs(d.y) < CART_H * SHELF_SCALE / 2) {
                 if (k == selected)
                     setPhase(Phase::Insert);     // 2e clic sur la même cartouche = l'insérer
+                else
+                    playSound(Sfx::Tick);
                 selected = k;
             }
         }
@@ -393,8 +412,10 @@ public:
 
     // Bouton HOME (touche H) : on éteint et la cartouche ressort.
     void returnHome(int) override {
-        if (inserted >= 0)
+        if (inserted >= 0) {
+            playSound(Sfx::Click);               // l'interrupteur repasse sur OFF
             setPhase(Phase::Eject);
+        }
     }
 
     int getSelectedGame() const override {

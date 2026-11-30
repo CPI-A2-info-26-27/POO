@@ -219,6 +219,7 @@ private:
     }
 
     HomeAction launch() {
+        playSound(Sfx::Launch);
         setPhase(Phase::Launch);
         return HomeAction::None;
     }
@@ -232,8 +233,12 @@ public:
         time += dt;
         clock += dt;
         fade -= dt;
-        if (phase == Phase::Open && time > OPEN + 0.3f)
+        if (phase == Phase::Open && time - dt < OPEN && time >= OPEN)
+            playSound(Sfx::Click);                   // le couvercle arrive en butée
+        if (phase == Phase::Open && time > OPEN + 0.3f) {
+            playSound(Sfx::Chime);                   // les écrans s'allument
             setPhase(Phase::Warning);
+        }
         else if (phase == Phase::Launch && time > LAUNCH) {
             setPhase(Phase::Menu);
             if (selected == LIFE) {
@@ -249,10 +254,13 @@ public:
         if (phase == Phase::Open)
             setPhase(Phase::Warning);                // un bouton passe l'animation
         else if (phase == Phase::Warning && (b == Button::A || b == Button::Start)) {
+            playSound(Sfx::Select);
             setPhase(Phase::Menu);
             fade = 0.3f;
         }
         else if (phase == Phase::Menu) {
+            if (b == Button::Left || b == Button::Right)
+                playSound(Sfx::Tick);
             if (b == Button::Left)
                 selected = (selected + GAME_COUNT - 1) % GAME_COUNT;
             else if (b == Button::Right)
@@ -271,6 +279,7 @@ public:
     // Le stylet sur l'écran du bas.
     HomeAction onSecondScreenClick(sf::Vector2f p) override {
         if (phase == Phase::Warning) {
+            playSound(Sfx::Select);
             setPhase(Phase::Menu);
             fade = 0.3f;
             return HomeAction::None;
@@ -283,6 +292,7 @@ public:
             if (iconRect(k).contains(p)) {
                 if (k == selected)
                     return launch();                 // 2e toucher sur la même icône = lancer
+                playSound(Sfx::Tick);
                 selected = k;
             }
         return HomeAction::None;
@@ -341,6 +351,7 @@ public:
     }
 
     void returnHome(int game) override {
+        playSound(Sfx::Select);
         running = game;
         selected = game;
         fade = 0.3f;

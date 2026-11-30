@@ -3,7 +3,7 @@
 #include <filesystem>
 #include <iostream>
 #include <string>
-#include "organism.cpp"
+#include "game.cpp"
 
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -17,6 +17,7 @@
 //   ./life planeur.txt           -> grille du fichier, résultats dans planeur_out/
 //   ./life planeur.txt 20        -> pareil, mais 20 générations au maximum
 // Chaque génération est écrite dans <nom>_out/gen_<n>.txt, au même format que l'entrée.
+// Comme l'interface graphique, le mode console passe par Game pour piloter la partie.
 int main(int argc, char* argv[])
 {
 #ifdef _WIN32
@@ -24,9 +25,7 @@ int main(int argc, char* argv[])
 #endif
     std::srand(std::time(nullptr));
 
-    const int width = 50, length = 50;
     int maxGenerations = 100;
-    const bool withStones = true;  // les pierres (2) du fichier sont gardées
 
     // Deuxième argument facultatif : le nombre maximum de générations.
     if (argc > 2) {
@@ -37,21 +36,23 @@ int main(int argc, char* argv[])
         }
     }
 
-    ConwayRules rules;
-    Organism o("test", length, width, rules, withStones);
+    // Le jeu : il contient la grille (Organism) et les règles (ConwayRules).
+    Game game;
+    game.getOrganism().setStones(true);   // les pierres (2) du fichier sont gardées
+    game.setMaxSteps(maxGenerations);
 
     // Nom du dossier de sortie : "planeur.txt" donne "planeur_out".
     std::string baseName = "aleatoire";
 
     if (argc > 1) {
         std::string error;
-        if (!o.init_from_file(argv[1], error)) {
+        if (!game.loadFile(argv[1], error)) {
             std::cerr << error << '\n';
             return 1;
         }
         baseName = std::filesystem::path(argv[1]).stem().string();
     } else {
-        o.init_organism();
+        game.newRandom(50, 50);
     }
 
     // Le dossier est créé à côté du fichier d'entrée (ou ici sans fichier).
@@ -60,25 +61,27 @@ int main(int argc, char* argv[])
         outDir = std::filesystem::path(argv[1]).parent_path() / outDir;
     std::filesystem::create_directories(outDir);
 
-    for (int gen = 0; gen <= maxGenerations; ++gen) {
-        std::cout << "Generation " << o.getStep() << ":\n";
-        o.print();
+    // Boucle de la partie : on affiche et on sauvegarde la génération actuelle,
+    // puis on demande à Game d'avancer. game.step() renvoie false quand la partie
+    // est finie (grille stable ou nombre maximum de générations atteint).
+    do {
+        const Organism& grid = game.getOrganism();
+        std::cout << "Generation " << game.getGeneration() << ":\n";
+        grid.print();
         std::cout << '\n';
 
         // Sauvegarde de cette génération : gen_0.txt, gen_1.txt, ...
-        std::filesystem::path outFile = outDir / ("gen_" + std::to_string(o.getStep()) + ".txt");
-        if (!o.saveToFile(outFile.string())) {
+        std::filesystem::path outFile = outDir / ("gen_" + std::to_string(game.getGeneration()) + ".txt");
+        if (!grid.saveToFile(outFile.string())) {
             std::cerr << "Impossible d'écrire " << outFile.string() << '\n';
             return 1;
         }
+    } while (game.step());
 
-        if (o.alreadySeen()) {
-            std::cout << "This generation already happened: the organism is stable or looping.\n";
-            break;
-        }
-
-        o.nextstep();
-    }
+    // Pourquoi la partie s'est arrêtée ?
+    if (game.isStable())
+        std::cout << "Cette génération a déjà eu lieu : la grille est figée ou boucle (période "
+                  << game.getPeriod() << ").\n";
 
     std::cout << "Résultats écrits dans le dossier " << outDir.string() << '\n';
     return 0;

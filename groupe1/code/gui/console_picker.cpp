@@ -6,14 +6,16 @@
 #include "console.cpp"
 #include "ds.cpp"
 #include "gameboy.cpp"
+#include "switch.cpp"
 
 // "Fabrique" des consoles : la liste de toutes les consoles disponibles.
 // Pour ajouter une console, on ajoute une ligne ici (et on augmente CONSOLE_COUNT).
-const int CONSOLE_COUNT = 2;
+const int CONSOLE_COUNT = 3;
 
 std::unique_ptr<Console> makeConsole(int index) {
     switch (index) {
         case 1:  return std::make_unique<DS>();
+        case 2:  return std::make_unique<Switch>();
         default: return std::make_unique<GameBoy>();
     }
 }

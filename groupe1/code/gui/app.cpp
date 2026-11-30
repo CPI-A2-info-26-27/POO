@@ -2,6 +2,8 @@
 #define APP_CPP
 
 #include <SFML/Graphics.hpp>
+#include <cmath>
+#include <iostream>
 #include <memory>
 #include "console.cpp"
 #include "console_picker.cpp"
@@ -30,6 +32,9 @@ private:
     sf::RenderWindow window;
     bool mouseButtonDown = false;
     Button mouseButton = Button::A;   // bouton de la console enfoncé à la souris
+    // Direction tenue sur le stick de la manette : [0] = horizontale, [1] = verticale
+    bool stickHeld[2] = {false, false};
+    Button stickButton[2] = {Button::Left, Button::Up};
 
     // "Fabrique" : crée la scène demandée.
     std::unique_ptr<Scene> makeScene(SceneId id) {
@@ -82,16 +87,31 @@ private:
     }
 
     // Événements pendant l'écran de choix de la console.
-    void handlePickerEvent(const sf::Event& e) {
-        if (e.type == sf::Event::KeyPressed) {
-            if (e.key.code == sf::Keyboard::Left)
+    // Un bouton est appuyé (au clavier ou à la manette).
+    void pressButton(Button b) {
+        if (picking) {
+            // Écran de choix : gauche / droite pour choisir, A ou START pour allumer
+            if (b == Button::Left)
                 picker.move(-1);
-            else if (e.key.code == sf::Keyboard::Right)
+            else if (b == Button::Right)
                 picker.move(1);
-            else if (e.key.code == sf::Keyboard::Enter || e.key.code == sf::Keyboard::X ||
-                     e.key.code == sf::Keyboard::Space)
+            else if (b == Button::A || b == Button::Start)
                 choose(picker.getSelected());
+            return;
         }
+        console->press(b);
+        goTo(scene->onButton(b));
+    }
+
+    void releaseButton(Button b) {
+        if (!picking)
+            console->release(b);
+    }
+
+    void handlePickerEvent(const sf::Event& e) {
+        Button b;
+        if (e.type == sf::Event::KeyPressed && keyToButton(e.key.code, b))
+            pressButton(b);
         else if (e.type == sf::Event::MouseButtonPressed && e.mouseButton.button == sf::Mouse::Left) {
             sf::Vector2f p = window.mapPixelToCoords({e.mouseButton.x, e.mouseButton.y});
             if (picker.click(p))
@@ -128,6 +148,64 @@ private:
         }
     }
 
+    // ----- Manette branchée au PC (Joy-Con en Bluetooth, ou n'importe quelle manette) -----
+
+    // Numéro de bouton de la manette -> bouton de console.
+    // Les numéros changent d'une manette à l'autre : chaque appui est affiché
+    // dans le terminal, ce qui permet d'ajuster ce tableau avec la vraie Joy-Con.
+    static bool joystickToButton(unsigned number, Button& b) {
+        switch (number) {
+            case 0:  b = Button::A; return true;
+            case 1:  b = Button::X; return true;
+            case 2:  b = Button::B; return true;
+            case 3:  b = Button::Y; return true;
+            case 8:  b = Button::Select; return true;   // bouton "-"
+            case 9:  b = Button::Start; return true;    // bouton "+"
+            default: return false;
+        }
+    }
+
+    void handleJoystick(const sf::Event& e) {
+        Button b;
+        if (e.type == sf::Event::JoystickButtonPressed) {
+            std::cout << "Manette : bouton " << e.joystickButton.button << '\n';
+            if (joystickToButton(e.joystickButton.button, b))
+                pressButton(b);
+        }
+        else if (e.type == sf::Event::JoystickButtonReleased) {
+            if (joystickToButton(e.joystickButton.button, b))
+                releaseButton(b);
+        }
+        else if (e.type == sf::Event::JoystickMoved) {
+            // Le stick (ou la croix) envoie une position entre -100 et 100 sur chaque axe.
+            sf::Joystick::Axis axis = e.joystickMove.axis;
+            float value = e.joystickMove.position;
+            int k;                                  // 0 = horizontal, 1 = vertical
+            if (axis == sf::Joystick::X || axis == sf::Joystick::PovX)
+                k = 0;
+            else if (axis == sf::Joystick::Y || axis == sf::Joystick::PovY)
+                k = 1;
+            else
+                return;
+            // Stick revenu au centre : on relâche la direction tenue
+            if (std::abs(value) < 30) {
+                if (stickHeld[k])
+                    releaseButton(stickButton[k]);
+                stickHeld[k] = false;
+                return;
+            }
+            Button dir = k == 0 ? (value < 0 ? Button::Left : Button::Right)
+                                : (value < 0 ? Button::Up : Button::Down);
+            if (stickHeld[k] && stickButton[k] == dir)
+                return;                             // déjà appuyé : on ne répète pas
+            if (stickHeld[k])
+                releaseButton(stickButton[k]);
+            stickHeld[k] = true;
+            stickButton[k] = dir;
+            pressButton(dir);
+        }
+    }
+
     void handleEvent(const sf::Event& e) {
         Button b;
         if (e.type == sf::Event::Closed ||
@@ -135,16 +213,17 @@ private:
             window.close();
         else if (e.type == sf::Event::Resized)
             fitView();
+        else if (e.type == sf::Event::JoystickButtonPressed || e.type == sf::Event::JoystickButtonReleased ||
+                 e.type == sf::Event::JoystickMoved)
+            handleJoystick(e);
         else if (picking)
             handlePickerEvent(e);
         else if (e.type == sf::Event::KeyPressed && e.key.code == sf::Keyboard::Tab)
             switchConsole();
-        else if (e.type == sf::Event::KeyPressed && keyToButton(e.key.code, b)) {
-            console->press(b);
-            goTo(scene->onButton(b));
-        }
+        else if (e.type == sf::Event::KeyPressed && keyToButton(e.key.code, b))
+            pressButton(b);
         else if (e.type == sf::Event::KeyReleased && keyToButton(e.key.code, b))
-            console->release(b);
+            releaseButton(b);
         else if (e.type == sf::Event::MouseButtonPressed && e.mouseButton.button == sf::Mouse::Left) {
             // On convertit la position en pixels de la fenêtre en coordonnées de la console
             sf::Vector2f p = window.mapPixelToCoords({e.mouseButton.x, e.mouseButton.y});

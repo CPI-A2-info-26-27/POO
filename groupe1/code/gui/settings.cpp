@@ -6,13 +6,13 @@
 
 // Tous les choix du joueur, modifiés dans l'écran "REGLAGES".
 struct Settings {
-    int rows = 40;
-    int cols = 44;
+    int rows = 26;               // 26 x 30 : cases de 5 pixels, bien visibles
+    int cols = 30;
     bool toroidal = false;
     bool stones = false;
     int alivePercent = 25;
     int stonePercent = 5;
-    int maxSteps = 0;            // 0 = pas de limite
+    int maxSteps = 200;          // la partie s'arrête au plus tard à 200 générations (0 = sans limite)
     int speedIndex = 3;          // indice dans DELAYS
     std::string filePath;        // fichier passé en argument du programme (peut être vide)
 

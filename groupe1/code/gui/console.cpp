@@ -67,6 +67,9 @@ protected:
         return c;
     }
 
+public:
+    virtual ~Console() = default;
+
     // Écrit du texte sur la coque avec la même police pixel que l'écran.
     void drawLabel(sf::RenderTarget& target, const std::string& text, sf::Vector2f pos,
                    float pixel, sf::Color color, bool centered = true) const {
@@ -89,9 +92,6 @@ protected:
         target.draw(quads);
     }
 
-public:
-    virtual ~Console() = default;
-
     virtual std::string getName() const = 0;
 
     // Taille totale du dessin de la console (la fenêtre s'adapte).
@@ -106,8 +106,20 @@ public:
     // Où l'écran est affiché dans la coque (position et taille).
     virtual sf::FloatRect getScreenArea() const = 0;
 
-    // Dessine la coque, les boutons, et l'image de l'écran.
-    virtual void draw(sf::RenderTarget& target, const sf::Texture& screen) const = 0;
+    // Nombre d'écrans : 1 (Game Boy, Switch) ou 2 (DS).
+    virtual int getScreenCount() const {
+        return 1;
+    }
+
+    // Où se trouve le 2e écran (seulement pour les consoles à 2 écrans).
+    virtual sf::FloatRect getSecondScreenArea() const {
+        return {0, 0, 0, 0};
+    }
+
+    // Dessine la coque, les boutons et l'image des écrans
+    // (une console à un seul écran ignore "second").
+    virtual void draw(sf::RenderTarget& target, const sf::Texture& screen,
+                      const sf::Texture& second) const = 0;
 
     // Quel bouton est sous le point p ? Renvoie false s'il n'y en a pas.
     virtual bool buttonAt(sf::Vector2f p, Button& result) const = 0;
@@ -133,6 +145,30 @@ public:
         x = (int)((p.x - area.left) * res.x / area.width);
         y = (int)((p.y - area.top) * res.y / area.height);
         return true;
+    }
+
+    // Pareil pour le 2e écran (le stylet sur l'écran tactile de la DS).
+    bool secondScreenPixelAt(sf::Vector2f p, int& x, int& y) const {
+        sf::FloatRect area = getSecondScreenArea();
+        if (getScreenCount() < 2 || !area.contains(p))
+            return false;
+        sf::Vector2i res = getResolution();
+        x = (int)((p.x - area.left) * res.x / area.width);
+        y = (int)((p.y - area.top) * res.y / area.height);
+        return true;
+    }
+
+    // Affiche une image d'écran dans une zone de la coque, avec un fin cadre noir.
+    void drawScreenImage(sf::RenderTarget& t, const sf::Texture& image, sf::FloatRect area,
+                         sf::Color frame) const {
+        sf::RectangleShape border({area.width + 4, area.height + 4});
+        border.setPosition(area.left - 2, area.top - 2);
+        border.setFillColor(frame);
+        t.draw(border);
+        sf::Sprite sprite(image);
+        sprite.setPosition(area.left, area.top);
+        sprite.setScale(area.width / getResolution().x, area.height / getResolution().y);
+        t.draw(sprite);
     }
 };
 

@@ -3,6 +3,7 @@
 
 #include "buttons.cpp"
 #include "screen.cpp"
+#include "touchpad.cpp"
 
 // Identifiant de chaque écran du jeu. None = "on reste sur la scène actuelle".
 enum class SceneId { None, Boot, Menu, Settings, Editor, Simulation, Replay, Files };
@@ -46,6 +47,38 @@ public:
     }
 
     virtual void draw(Screen& screen) = 0;
+
+    // ----- Deuxième écran (écran tactile de la DS) -----
+    // Par défaut, il affiche une manette tactile : croix, A, B, START, SELECT.
+    // Une scène peut redéfinir ces méthodes pour afficher autre chose.
+
+    virtual TouchPad touchButtons() const {
+        TouchPad pad;
+        int cx = W / 4, cy = H / 2 - 6;          // centre de la croix
+        pad.add(cx - 18, cy - 50, 36, 34, "HAUT", Button::Up);
+        pad.add(cx - 18, cy + 16, 36, 34, "BAS", Button::Down);
+        pad.add(cx - 58, cy - 17, 38, 34, "<", Button::Left);
+        pad.add(cx + 20, cy - 17, 38, 34, ">", Button::Right);
+        pad.add(W * 3 / 4 - 10, cy - 50, 48, 40, "A", Button::A);
+        pad.add(W * 3 / 4 - 50, cy + 2, 48, 40, "B", Button::B);
+        pad.add(W / 2 - 62, H - 26, 58, 18, "SELECT", Button::Select);
+        pad.add(W / 2 + 4, H - 26, 58, 18, "START", Button::Start);
+        return pad;
+    }
+
+    virtual void drawSecondScreen(Screen& s) {
+        s.clear(LIGHTEST);
+        s.drawTextCentered(4, "ECRAN TACTILE", DARK);
+        touchButtons().draw(s);
+    }
+
+    // Le joueur touche le 2e écran : par défaut, on regarde s'il a touché un bouton.
+    virtual SceneId onSecondScreenClick(int x, int y) {
+        Button b;
+        if (touchButtons().hit(x, y, b))
+            return onButton(b);
+        return SceneId::None;
+    }
 };
 
 #endif

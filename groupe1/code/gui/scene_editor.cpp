@@ -77,6 +77,7 @@ public:
                 settings.applyTo(game);
                 game.newFromValues(settings.rows, settings.cols, cells);
                 return SceneId::Simulation;
+            default: break;
         }
         return SceneId::None;
     }
@@ -96,9 +97,55 @@ public:
         return SceneId::None;
     }
 
+    // ----- 2e écran de la DS : on dessine directement au stylet -----
+
+    // Sur l'écran tactile, la grille laisse la place à une barre de boutons en bas.
+    GridView touchView() const {
+        return GridView(settings.rows, settings.cols, 1, 1, W - 2, H - 24);
+    }
+
+    TouchPad touchButtons() const override {
+        TouchPad pad;
+        int y = H - 21, w = (W - 16) / 3;
+        pad.add(4, y, w, 18, "MOTIF", Button::Select);
+        pad.add(8 + w, y, w, 18, "ANNULER", Button::B);
+        pad.add(12 + 2 * w, y, w, 18, "LANCER", Button::Start);
+        return pad;
+    }
+
+    void drawSecondScreen(Screen& s) override {
+        s.clear(LIGHTEST);
+        drawGrid(s, touchView());
+        touchButtons().draw(s);
+    }
+
+    // Toucher un bouton, ou toucher une case pour y poser le motif.
+    SceneId onSecondScreenClick(int x, int y) override {
+        Button b;
+        if (touchButtons().hit(x, y, b))
+            return onButton(b);
+        int r, c;
+        if (touchView().cellAt(x, y, r, c)) {
+            cursorRow = r;
+            cursorCol = c;
+            place();
+        }
+        return SceneId::None;
+    }
+
     void draw(Screen& s) override {
         s.clear(LIGHTEST);
-        GridView v = view();
+        drawGrid(s, view());
+
+        s.fillRect(0, H - 11, W, 11, DARKEST);
+        s.drawText(2, H - 9, patterns[current].name, LIGHTEST);
+        std::string hint = undoStack.empty() ? "START" : "B:ANNULER";
+        s.drawText(W - 2 - PixelFont::textWidth(hint), H - 9, hint, LIGHT);
+    }
+
+private:
+    // Dessine la grille, l'aperçu du motif et le curseur dans la zone "v".
+    void drawGrid(Screen& s, const GridView& v) {
         v.drawBackground(s, settings.toroidal);
         for (int r = 0; r < settings.rows; r++)
             for (int c = 0; c < settings.cols; c++) {
@@ -116,11 +163,6 @@ public:
             }
         if ((int)(time * 3) % 2 == 0)
             v.drawCursor(s, cursorRow, cursorCol, DARKEST);
-
-        s.fillRect(0, H - 11, W, 11, DARKEST);
-        s.drawText(2, H - 9, p.name, LIGHTEST);
-        std::string hint = undoStack.empty() ? "START" : "B:ANNULER";
-        s.drawText(W - 2 - PixelFont::textWidth(hint), H - 9, hint, LIGHT);
     }
 };
 

@@ -4,7 +4,7 @@
 #include <SFML/Graphics.hpp>
 #include <memory>
 #include "console.cpp"
-#include "gameboy.cpp"
+#include "console_picker.cpp"
 #include "scene_boot.cpp"
 #include "scene_editor.cpp"
 #include "scene_files.cpp"
@@ -22,8 +22,11 @@ private:
     int consoleIndex = 0;             // position de la console actuelle dans la liste
     Settings settings;
     Game game;
-    Screen screen;
+    Screen screen;                    // écran principal (celui du haut sur la DS)
+    Screen second;                    // 2e écran : l'écran tactile de la DS
     std::unique_ptr<Scene> scene;
+    ConsolePicker picker;             // écran de choix de la console au lancement
+    bool picking = true;              // true tant que la console n'est pas choisie
     sf::RenderWindow window;
     bool mouseButtonDown = false;
     Button mouseButton = Button::A;   // bouton de la console enfoncé à la souris
@@ -49,28 +52,51 @@ private:
         }
     }
 
-    // "Fabrique" des consoles : la liste de toutes les consoles disponibles.
-    // Pour ajouter une console, on ajoute une ligne ici (et on augmente CONSOLE_COUNT).
-    static const int CONSOLE_COUNT = 1;
-    static std::unique_ptr<Console> makeConsole(int index) {
-        switch (index) {
-            default: return std::make_unique<GameBoy>();
-        }
-    }
-
     // Prépare l'écran, la scène et la fenêtre pour la console actuelle.
     void applyConsole() {
         screen.configure(console->getResolution(), console->getPalette());
+        second.configure(console->getResolution(), console->getPalette());
         if (scene)
             scene->setScreenSize(screen.width(), screen.height());
 
         // Taille de la fenêtre : celle de la console, réduite si l'écran est trop petit.
-        sf::Vector2f size = console->getSize();
+        resizeWindow(console->getSize());
+        window.setTitle("Conway " + console->getName() + " - Jeu de la vie");
+    }
+
+    // Donne à la fenêtre la taille du dessin, réduite si l'écran du PC est trop petit.
+    void resizeWindow(sf::Vector2f size) {
         float maxHeight = sf::VideoMode::getDesktopMode().height * 0.9f;
         float scale = std::min(1.f, maxHeight / size.y);
         window.setSize({(unsigned)(size.x * scale), (unsigned)(size.y * scale)});
-        window.setTitle("Conway " + console->getName() + " - Jeu de la vie");
         fitView();
+    }
+
+    // Le joueur a validé une console sur l'écran de choix : on l'allume.
+    void choose(int index) {
+        consoleIndex = index;
+        console = makeConsole(index);
+        picking = false;
+        applyConsole();
+        goTo(SceneId::Boot);
+    }
+
+    // Événements pendant l'écran de choix de la console.
+    void handlePickerEvent(const sf::Event& e) {
+        if (e.type == sf::Event::KeyPressed) {
+            if (e.key.code == sf::Keyboard::Left)
+                picker.move(-1);
+            else if (e.key.code == sf::Keyboard::Right)
+                picker.move(1);
+            else if (e.key.code == sf::Keyboard::Enter || e.key.code == sf::Keyboard::X ||
+                     e.key.code == sf::Keyboard::Space)
+                choose(picker.getSelected());
+        }
+        else if (e.type == sf::Event::MouseButtonPressed && e.mouseButton.button == sf::Mouse::Left) {
+            sf::Vector2f p = window.mapPixelToCoords({e.mouseButton.x, e.mouseButton.y});
+            if (picker.click(p))
+                choose(picker.getSelected());
+        }
     }
 
     // Touche TAB : on passe à la console suivante. La partie (game) et l'écran
@@ -93,6 +119,8 @@ private:
             case sf::Keyboard::Space:     b = Button::A; return true;
             case sf::Keyboard::C:
             case sf::Keyboard::BackSpace: b = Button::B; return true;
+            case sf::Keyboard::V:         b = Button::X; return true;   // X et Y : DS
+            case sf::Keyboard::B:         b = Button::Y; return true;
             case sf::Keyboard::Enter:     b = Button::Start; return true;
             case sf::Keyboard::LShift:
             case sf::Keyboard::RShift:    b = Button::Select; return true;
@@ -105,6 +133,10 @@ private:
         if (e.type == sf::Event::Closed ||
             (e.type == sf::Event::KeyPressed && e.key.code == sf::Keyboard::Escape))
             window.close();
+        else if (e.type == sf::Event::Resized)
+            fitView();
+        else if (picking)
+            handlePickerEvent(e);
         else if (e.type == sf::Event::KeyPressed && e.key.code == sf::Keyboard::Tab)
             switchConsole();
         else if (e.type == sf::Event::KeyPressed && keyToButton(e.key.code, b)) {
@@ -125,19 +157,19 @@ private:
             }
             else if (console->screenPixelAt(p, sx, sy))
                 goTo(scene->onScreenClick(sx, sy));
+            else if (console->secondScreenPixelAt(p, sx, sy))   // le stylet sur l'écran tactile
+                goTo(scene->onSecondScreenClick(sx, sy));
         }
         else if (e.type == sf::Event::MouseButtonReleased && mouseButtonDown) {
             console->release(mouseButton);
             mouseButtonDown = false;
         }
-        else if (e.type == sf::Event::Resized)
-            fitView();
     }
 
     // Garde les proportions de la console quand on redimensionne la fenêtre
     // (bandes noires sur les côtés si besoin).
     void fitView() {
-        sf::Vector2f size = console->getSize();
+        sf::Vector2f size = picking ? picker.getSize() : console->getSize();
         sf::Vector2u win = window.getSize();
         float sx = win.x / size.x, sy = win.y / size.y;
         float scale = std::min(sx, sy);
@@ -149,12 +181,12 @@ private:
 
 public:
     explicit App(const Settings& s) : console(makeConsole(0)), settings(s) {
-        sf::Vector2f size = console->getSize();
+        // On commence par l'écran de choix de la console.
+        sf::Vector2f size = picker.getSize();
         window.create(sf::VideoMode((unsigned)size.x, (unsigned)size.y),
-                      "Conway - Jeu de la vie", sf::Style::Default);
+                      "Conway - Choix de la console", sf::Style::Default);
         window.setFramerateLimit(60);
-        applyConsole();
-        goTo(SceneId::Boot);
+        resizeWindow(size);
     }
 
     // La boucle principale : événements -> mise à jour -> dessin, 60 fois par seconde.
@@ -165,11 +197,17 @@ public:
             while (window.pollEvent(e))
                 handleEvent(e);
 
-            goTo(scene->update(clock.restart().asSeconds()));
-
-            scene->draw(screen);
+            float dt = clock.restart().asSeconds();
             window.clear(sf::Color(28, 28, 34));
-            console->draw(window, screen.getTexture());
+            if (picking)
+                picker.draw(window);
+            else {
+                goTo(scene->update(dt));
+                scene->draw(screen);
+                if (console->getScreenCount() == 2)
+                    scene->drawSecondScreen(second);
+                console->draw(window, screen.getTexture(), second.getTexture());
+            }
             window.display();
         }
     }

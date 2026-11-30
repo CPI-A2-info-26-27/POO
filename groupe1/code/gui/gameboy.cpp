@@ -82,15 +82,7 @@ private:
         drawLabel(t, "POWER", {74, 212}, 1.f, sf::Color(190, 190, 200));
 
         // L'écran lui-même, avec un fin cadre sombre
-        sf::FloatRect area = getScreenArea();
-        sf::RectangleShape border({area.width + 4, area.height + 4});
-        border.setPosition(area.left - 2, area.top - 2);
-        border.setFillColor(sf::Color(20, 40, 20));
-        t.draw(border);
-        sf::Sprite sprite(screen);
-        sprite.setPosition(area.left, area.top);
-        sprite.setScale(area.width / getResolution().x, area.height / getResolution().y);
-        t.draw(sprite);
+        drawScreenImage(t, screen, getScreenArea(), sf::Color(20, 40, 20));
     }
 
     void drawDpad(sf::RenderTarget& t) const {
@@ -179,7 +171,7 @@ public:
         return {100, 88, 320, 288};   // écran 160x144 agrandi 2 fois
     }
 
-    void draw(sf::RenderTarget& t, const sf::Texture& screen) const override {
+    void draw(sf::RenderTarget& t, const sf::Texture& screen, const sf::Texture&) const override {
         drawBody(t);
         drawBezel(t, screen);
         drawLabel(t, "CONWAY BOY", {52, 416}, 3.f, navy, false);

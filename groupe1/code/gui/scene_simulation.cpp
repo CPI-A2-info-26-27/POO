@@ -19,14 +19,18 @@ private:
     float clock = 0;     // temps accumulé depuis la dernière génération (ms)
     float time = 0;
 
-    int population() const {
-        const Organism& o = game.getOrganism();
-        const std::vector<bool>& alive = o.getGrid(o.getStep());
+    // Nombre de cellules vivantes à la génération "gen".
+    int populationAt(int gen) const {
+        const std::vector<bool>& alive = game.getOrganism().getGrid(gen);
         int count = 0;
         for (bool a : alive)
             if (a)
                 count++;
         return count;
+    }
+
+    int population() const {
+        return populationAt(game.getOrganism().getStep());
     }
 
 public:
@@ -66,6 +70,46 @@ public:
         if (steps == 5)
             clock = 0;
         return SceneId::None;
+    }
+
+    // ----- 2e écran de la DS : statistiques et boutons tactiles -----
+
+    TouchPad touchButtons() const override {
+        TouchPad pad;
+        int y = H - 30, w = 38, gap = (W - 6 * w) / 7;
+        pad.add(gap, y, w, 24, paused ? "PLAY" : "PAUSE", Button::Start);
+        pad.add(gap * 2 + w, y, w, 24, "-", Button::Down);
+        pad.add(gap * 3 + w * 2, y, w, 24, "+", Button::Up);
+        pad.add(gap * 4 + w * 3, y, w, 24, "1 GEN", Button::Select);
+        pad.add(gap * 5 + w * 4, y, w, 24, "REPLAY", Button::A);
+        pad.add(gap * 6 + w * 5, y, w, 24, "MENU", Button::B);
+        return pad;
+    }
+
+    void drawSecondScreen(Screen& s) override {
+        int gen = game.getOrganism().getStep();
+        s.clear(LIGHTEST);
+        s.drawTextCentered(4, "STATISTIQUES", DARKEST);
+        s.drawText(8, 18, "GENERATION " + std::to_string(gen), DARK);
+        s.drawText(8, 28, "POPULATION " + std::to_string(population()), DARK);
+        s.drawText(8, 38, paused ? "EN PAUSE" : "VITESSE " + std::to_string(settings.speedIndex + 1), DARK);
+
+        // Courbe de la population : une barre par génération (les plus récentes)
+        int gx = 8, gy = 52, gw = W - 16, gh = H - 92;
+        s.frameRect(gx, gy, gw, gh, DARK);
+        int count = std::min(gen + 1, gw - 2);       // nombre de barres qui tiennent
+        int first = gen + 1 - count;
+        int maxPop = 1;
+        for (int g = first; g <= gen; g++)
+            maxPop = std::max(maxPop, populationAt(g));
+        for (int k = 0; k < count; k++) {
+            int barH = populationAt(first + k) * (gh - 4) / maxPop;
+            s.fillRect(gx + 1 + k, gy + gh - 2 - barH, 1, barH, k == count - 1 ? DARKEST : DARK);
+        }
+        std::string top = "MAX " + std::to_string(maxPop);    // échelle de la courbe
+        s.drawText(W - 8 - PixelFont::textWidth(top), 38, top, DARK);
+
+        touchButtons().draw(s);
     }
 
     void draw(Screen& s) override {

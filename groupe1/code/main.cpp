@@ -4,8 +4,18 @@
 #include <string>
 #include "organism.cpp"
 
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
 int main(int argc, char* argv[])
 {
+#ifdef _WIN32
+    SetConsoleOutputCP(CP_UTF8);   // la console Windows affiche l'UTF-8 (les émojis)
+#endif
     std::srand(std::time(nullptr));
 
     const int width = 50, length = 50;

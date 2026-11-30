@@ -1,7 +1,7 @@
 #ifndef RULES_CPP
 #define RULES_CPP
 
-#include "CellState.cpp"
+#include "cellstate.cpp"
 
 class Rules {
 public:

@@ -1,20 +1,17 @@
-// Unit tests of the game logic (Organism, Cell, Rules). No window is needed.
+// Tests unitaires de la logique du jeu (Organism, Cell, Rules). Aucune fenêtre n'est nécessaire.
 //
-// A unit test checks the grid computed at iteration t: it is parameterised by a starting grid,
-// a number of iterations and the grid expected after these iterations.
+// Un test unitaire vérifie la grille calculée à l'itération t : il est paramétré par une grille de départ,
+// un nombre d'itérations et la grille attendue après ces itérations.
 //
-// This file is included by affichage_main.cpp. It can also be compiled ALONE, without SFML,
-// to run only the built-in tests:
+// Programme séparé, sans SFML :
 //   g++ -std=c++17 -Wall tests_unitaires.cpp -o tests_unitaires
-//   ./tests_unitaires
+//   ./tests_unitaires                                       tests intégrés
+//   ./tests_unitaires depart.txt attendu.txt 4 [--torique]  depart.txt après 4 itérations = attendu.txt ?
 
-#include "JDLV.cpp" // Organism, Cell, Rules... (game logic)
-#include <iostream>
-#include <string>
-#include <vector>
+#include "JDLV.cpp" // Organism, Cell, Rules... (logique du jeu)
 
-// Core check: computes "iterations" steps on the organism, then compares the grid obtained
-// with the expected grid (true = alive). Returns true if they are identical.
+// Vérification de base : calcule "iterations" étapes sur l'organisme, puis compare la grille obtenue
+// avec la grille attendue (true = vivante). Renvoie true si elles sont identiques.
 bool checkGrid(Organism& organism, const std::vector<bool>& expected, int iterations)
 {
     for (int k = 0; k < iterations; k++)
@@ -24,7 +21,7 @@ bool checkGrid(Organism& organism, const std::vector<bool>& expected, int iterat
     return organism.getGrid(organism.getStep()) == expected;
 }
 
-// Prints a grid (true = alive) in the terminal, one line per row: '#' = alive, '.' = dead.
+// Affiche une grille (true = vivante) dans le terminal, une ligne par rangée : '#' = vivante, '.' = morte.
 void printGrid(const std::vector<bool>& cells, int width)
 {
     for (int k = 0; k < (int)cells.size(); k++)
@@ -37,8 +34,8 @@ void printGrid(const std::vector<bool>& cells, int width)
     }
 }
 
-// One unit test written directly in the code. The grids are written row by row with '0' and '1',
-// like the input files, so that they are easy to read.
+// Un test unitaire écrit directement dans le code. Les grilles sont écrites ligne par ligne avec des '0' et des '1',
+// comme les fichiers d'entrée, pour qu'elles soient faciles à lire.
 class GridTest {
     public :
         GridTest(std::string n, std::vector<std::string> start, int it, std::vector<std::string> expected,
@@ -50,13 +47,13 @@ class GridTest {
             return name;
         }
 
-        // Builds the organism from the starting grid, computes the iterations and compares.
-        // On failure, the expected and obtained grids are printed.
+        // Construit l'organisme à partir de la grille de départ, calcule les itérations et compare.
+        // En cas d'échec, les grilles attendue et obtenue sont affichées.
         bool run(const Rules& rules) const
         {
             int length = (int)startRows.size();
             int width = (int)startRows[0].size();
-            Organism organism(name, length, width, rules);
+            Organism organism(length, width, rules);
             organism.setTauric(tauric);
             organism.init_from_cells(toCells(startRows));
 
@@ -97,23 +94,23 @@ class GridTest {
         bool tauric;
 };
 
-// Built-in tests: well-known patterns whose evolution is known in advance.
-// Returns the number of failed tests (0 = everything is correct).
+// Tests intégrés : des motifs bien connus dont l'évolution est connue à l'avance.
+// Renvoie le nombre de tests échoués (0 = tout est correct).
 int runUnitTests()
 {
     ConwayRules rules;
     std::vector<GridTest> tests = {
-        // A lonely cell dies of isolation after 1 iteration.
+        // Une cellule seule meurt d'isolement après 1 itération.
         GridTest("Cellule isolée : meurt après 1 itération",
                  {"000", "010", "000"}, 1,
                  {"000", "000", "000"}),
 
-        // Block: still life, it never changes.
+        // Bloc : structure stable, il ne change jamais.
         GridTest("Bloc : stable après 10 itérations",
                  {"0000", "0110", "0110", "0000"}, 10,
                  {"0000", "0110", "0110", "0000"}),
 
-        // Blinker: oscillator of period 2 (horizontal <-> vertical).
+        // Clignotant : oscillateur de période 2 (horizontal <-> vertical).
         GridTest("Clignotant : vertical après 1 itération",
                  {"00000", "00000", "01110", "00000", "00000"}, 1,
                  {"00000", "00100", "00100", "00100", "00000"}),
@@ -121,17 +118,17 @@ int runUnitTests()
                  {"00000", "00000", "01110", "00000", "00000"}, 2,
                  {"00000", "00000", "01110", "00000", "00000"}),
 
-        // Birth: a dead cell with exactly 3 alive neighbours becomes alive (the L becomes a block).
+        // Naissance : une cellule morte avec exactement 3 voisines vivantes devient vivante (le L devient un bloc).
         GridTest("Naissance : 3 voisines vivantes donnent une cellule vivante",
                  {"0000", "0110", "0100", "0000"}, 1,
                  {"0000", "0110", "0110", "0000"}),
 
-        // Glider: after 4 iterations it has moved one cell down and one cell right.
+        // Planeur : après 4 itérations, il s'est déplacé d'une case vers le bas et d'une case vers la droite.
         GridTest("Planeur : décalé d'une case en diagonale après 4 itérations",
                  {"010000", "001000", "111000", "000000", "000000", "000000"}, 4,
                  {"000000", "001000", "000100", "011100", "000000", "000000"}),
 
-        // Torus: on an 8 x 8 torus, the glider crosses the edges and is back at its start after 32 iterations.
+        // Tore : sur un tore de 8 x 8, le planeur traverse les bords et revient à son départ après 32 itérations.
         GridTest("Grille torique : planeur revenu à son départ après 32 itérations",
                  {"01000000", "00100000", "11100000", "00000000",
                   "00000000", "00000000", "00000000", "00000000"}, 32,
@@ -153,14 +150,14 @@ int runUnitTests()
     return failed;
 }
 
-// Test parameterised by two files: the starting grid, the expected grid, and the number of iterations.
-// Returns true if the grid computed after "iterations" steps is the expected one.
+// Test paramétré par deux fichiers (la grille de départ et la grille attendue) et par le nombre d'itérations.
+// Renvoie true si la grille calculée après "iterations" étapes est celle attendue.
 bool testFromFiles(const std::string& startPath, const std::string& expectedPath, int iterations, bool tauric)
 {
     ConwayRules rules;
     std::string error;
 
-    Organism organism("test", 0, 0, rules, true);
+    Organism organism(0, 0, rules, true); // la taille est lue dans le fichier
     organism.setTauric(tauric);
     if (!organism.init_from_file(startPath, error))
     {
@@ -168,7 +165,7 @@ bool testFromFiles(const std::string& startPath, const std::string& expectedPath
         return false;
     }
 
-    Organism expected("attendu", 0, 0, rules, true); // only used to read the expected grid
+    Organism expected(0, 0, rules, true); // sert seulement à lire la grille attendue
     if (!expected.init_from_file(expectedPath, error))
     {
         std::cout << "[ECHEC]  " << error << std::endl;
@@ -193,8 +190,31 @@ bool testFromFiles(const std::string& startPath, const std::string& expectedPath
     return ok;
 }
 
-// When this file is compiled alone, it has its own main() that runs the built-in tests.
-int main()
+// Sans argument : lance les tests intégrés. Sinon : <fichier de départ> <fichier attendu> <itérations> [--torique].
+// Renvoie 0 si tous les tests ont réussi, 1 sinon.
+int main(int argc, char* argv[])
 {
-    return runUnitTests() == 0 ? 0 : 1;
+    if (argc == 1)
+    {
+        return runUnitTests() == 0 ? 0 : 1;
+    }
+
+    bool tauric = argc == 5 && std::string(argv[4]) == "--torique";
+    int iterations = -1;
+    if (argc == 4 || tauric)
+    {
+        try
+        {
+            iterations = std::stoi(argv[3]);
+        }
+        catch (const std::exception&)
+        {
+        }
+    }
+    if (iterations < 0)
+    {
+        std::cerr << "Usage : " << argv[0] << " [depart.txt attendu.txt iterations [--torique]]" << std::endl;
+        return 1;
+    }
+    return testFromFiles(argv[1], argv[2], iterations, tauric) ? 0 : 1;
 }

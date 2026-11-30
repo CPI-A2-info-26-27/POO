@@ -1,0 +1,180 @@
+#ifndef ORGANISM_CPP
+#define ORGANISM_CPP
+
+#include <string>
+#include <vector>
+#include <iostream>
+#include <fstream>
+#include <algorithm>
+#include <cstdlib>
+
+#include "Cell.cpp"
+#include "CellState.cpp"
+#include "Rules.cpp"
+
+class Organism {
+private:
+    std::string name;
+    int length;
+    int width;
+    bool withStones;
+    std::vector<Cell*> grid;
+    const Rules& rules;
+    std::vector<std::vector<bool>> history;
+
+    Cell* at(int row, int col) const {
+        return grid[row * width + col];
+    }
+
+    void linkNeighbors(int row, int col) {
+        for (int dr = -1; dr <= 1; ++dr)
+            for (int dc = -1; dc <= 1; ++dc) {
+                if (dr == 0 && dc == 0)
+                    continue;
+                int r = row + dr;
+                int c = col + dc;
+                if (r >= 0 && r < length && c >= 0 && c < width)
+                    at(row, col)->addNeighbor(at(r, c));
+            }
+    }
+
+    void buildGrid(const std::vector<const CellState*>& states) {
+        step = 0;
+        for (Cell* c : grid)
+            delete c;
+        grid.clear();
+        history.clear();
+
+        for (const CellState* s : states)
+            grid.push_back(new Cell(s));
+
+        for (int row = 0; row < length; ++row)
+            for (int col = 0; col < width; ++col)
+                linkNeighbors(row, col);
+
+        saveGrid();
+    }
+
+public:
+    int step;
+
+    Organism(const std::string& n, int l, int w, const Rules& r, bool useStones = false)
+        : name(n), length(l), width(w), withStones(useStones), rules(r), step(0) {}
+
+    ~Organism() {
+        for (Cell* c : grid)
+            delete c;
+    }
+
+    void init_organism() {
+        std::vector<const CellState*> states;
+        for (int k = 0; k < length * width; k++) {
+            int roll = std::rand() % 9;
+            if (withStones && roll == 0)
+                states.push_back(&STONE_STATE);
+            else if (std::rand() % 10 == 0)
+                states.push_back(&ALIVE_STATE);
+            else
+                states.push_back(&DEAD_STATE);
+        }
+        buildGrid(states);
+    }
+
+    bool init_from_file(const std::string& path, std::string& error) {
+        std::ifstream file(path);
+        if (!file) {
+            error = "Impossible d'ouvrir le fichier : " + path;
+            return false;
+        }
+
+        int rows = 0, cols = 0;
+        if (!(file >> rows >> cols) || rows <= 0 || cols <= 0) {
+            error = "La première ligne doit contenir : lignes colonnes (ex : 10 20)";
+            return false;
+        }
+
+        const int expected = rows * cols;
+        std::vector<const CellState*> states;
+        char c;
+        while ((int)states.size() < expected && file >> c) {
+            switch (c) {
+                case '0': states.push_back(&DEAD_STATE); break;
+                case '1': states.push_back(&ALIVE_STATE); break;
+                case '2':
+                    if (withStones) states.push_back(&STONE_STATE);
+                    else            states.push_back(&DEAD_STATE);
+                    break;
+                default:
+                    error = std::string("Caractère inattendu dans le fichier : '") + c
+                          + "' (seuls 0, 1 et 2 sont permis)";
+                    return false;
+            }
+        }
+
+        if ((int)states.size() < expected) {
+            error = "Il manque des cellules : " + std::to_string(expected) + " attendues, "
+                  + std::to_string(states.size()) + " trouvées";
+            return false;
+        }
+
+        length = rows;
+        width = cols;
+        buildGrid(states);
+        return true;
+    }
+
+    int getLength() const {
+        return length;
+    }
+
+    int getWidth() const {
+        return width;
+    }
+
+    int getStep() const {
+        return step;
+    }
+
+    void nextstep() {
+        step++;
+        for (Cell* c : grid)
+            c->computeNext(rules);
+        for (Cell* c : grid)
+            c->applyNext();
+        saveGrid();
+    }
+
+    void saveGrid() {
+        std::vector<bool> snapshot;
+        for (const Cell* c : grid)
+            snapshot.push_back(c->isAlive());
+        history.push_back(snapshot);
+    }
+
+    const std::vector<bool>& getGrid(int s) const {
+        return history[s];
+    }
+
+    std::vector<bool> getStones() const {
+        std::vector<bool> stones;
+        for (const Cell* c : grid)
+            stones.push_back(c->getState()->isStone());
+        return stones;
+    }
+
+    bool alreadySeen() const {
+        auto last = history.end() - 1;
+        return std::find(history.begin(), last, history[step]) != last;
+    }
+
+    void tab() const {
+        for (int row = 0; row < length; ++row) {
+            for (int col = 0; col < width; ++col)
+                std::cout << at(row, col)->getState()->symbol();
+            std::cout << '\n';
+        }
+        std::cout << std::flush;
+    }
+};
+
+#endif

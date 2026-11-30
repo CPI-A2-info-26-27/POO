@@ -16,7 +16,7 @@ private:
     const Rules& rules;
     std::vector<std::vector<bool>> history;
 
-    Cell* at(int row, int col) const { return grid[row * width + col]; }
+    Cell* at(int row, int col) const;
     void linkNeighbors(int row, int col);
     void buildGrid(const std::vector<const CellState*>& states);
 
@@ -29,13 +29,13 @@ public:
     void init_organism();
     bool init_from_file(const std::string& path, std::string& error);
 
-    int getLength() const { return length; }
-    int getWidth() const { return width; }
-    int getStep() const { return step; }
+    int getLength() const;
+    int getWidth() const;
+    int getStep() const;
 
     void nextstep();
     void saveGrid();
-    const std::vector<bool>& getGrid(int s) const { return history[s]; }
+    const std::vector<bool>& getGrid(int s) const;
     std::vector<bool> getStones() const;
     bool alreadySeen() const;
     void tab() const;

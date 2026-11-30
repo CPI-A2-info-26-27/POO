@@ -1,13 +1,11 @@
-#ifndef RULES_H
-#define RULES_H
+#ifndef RULES_CPP
+#define RULES_CPP
 
-#include "CellState.h"
+#include "CellState.cpp"
 
 class Rules {
 public:
-    // The whole rule lives right here, inside the class.
-    const CellState* next(const CellState& current, int aliveNeighbors) const
-    {
+    const CellState* next(const CellState& current, int aliveNeighbors) const {
         if (current.isStone())
             return &STONE_STATE;
 

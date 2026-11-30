@@ -59,6 +59,27 @@ protected:
         return shape;
     }
 
+    // Donne un dégradé vertical (couleur "top" en haut, "bottom" en bas) à une forme :
+    // on la découpe en triangles depuis son centre, et chaque sommet reçoit
+    // une couleur selon sa hauteur. Ça donne du relief sans aucune image.
+    static sf::VertexArray gradient(const sf::Shape& shape, sf::Color top, sf::Color bottom) {
+        sf::FloatRect b = shape.getGlobalBounds();
+        auto colorAt = [&](float y) {
+            float k = (y - b.top) / b.height;          // 0 en haut, 1 en bas
+            return sf::Color(top.r + (bottom.r - top.r) * k, top.g + (bottom.g - top.g) * k,
+                             top.b + (bottom.b - top.b) * k, top.a + (bottom.a - top.a) * k);
+        };
+        sf::VertexArray fan(sf::TriangleFan);
+        sf::Vector2f center(b.left + b.width / 2, b.top + b.height / 2);
+        fan.append({center, colorAt(center.y)});
+        size_t n = shape.getPointCount();
+        for (size_t i = 0; i <= n; i++) {
+            sf::Vector2f p = shape.getTransform().transformPoint(shape.getPoint(i % n));
+            fan.append({p, colorAt(p.y)});
+        }
+        return fan;
+    }
+
     static sf::CircleShape circle(sf::Vector2f center, float radius, sf::Color color) {
         sf::CircleShape c(radius, 40);
         c.setOrigin(radius, radius);

@@ -246,6 +246,17 @@ On peut aussi donner un fichier au lancement : `./gameboy exemples/planeur.txt`.
 | **Gestion de la mémoire** | `Organism` crée ses cellules avec `new` et les supprime dans son destructeur ; la copie est interdite (`= delete`) pour ne pas supprimer deux fois |
 | **Pointeurs intelligents** | `std::unique_ptr` pour la console et la scène actuelles (supprimées automatiquement) |
 
+### Les patrons de conception (design patterns) qu'on retrouve
+
+| Patron | Où | En une phrase |
+|---|---|---|
+| **Stratégie** | `Rules` / `ConwayRules` | la règle est un objet interchangeable, donné à `Organism` |
+| **État** | `CellState` et ses filles | le comportement d'une cellule dépend de l'objet état vers lequel elle pointe |
+| **Poids-mouche** | `ALIVE_STATE`, `DEAD_STATE`, `STONE_STATE` | un seul objet par état, partagé par toutes les cellules |
+| **Fabrique** | `makeScene`, `makeConsole` | une seule fonction sait créer le bon objet à partir d'un identifiant |
+
+Les diagrammes UML (classes, activité, séquence) sont dans le livrable du groupe.
+
 ---
 
 ## 9. Questions probables du jury
@@ -273,3 +284,13 @@ Avec `gridAfter` : on part d'une grille connue, on avance de N générations, et
 
 **D'où vient le nom « Conway » ?**
 De John Horton Conway, l'inventeur du jeu de la vie (1970).
+
+---
+
+## 10. Les limites connues (à assumer si on nous les pose)
+
+- **Des `.cpp` inclus au lieu de `.h` + `.cpp`** : plus simple à compiler, mais tout est recompilé à chaque fois. Sur un gros projet, on séparerait déclarations (`.h`) et définitions (`.cpp`).
+- **L'historique garde toutes les générations en mémoire** : parfait pour le replay et la détection de cycles, mais sur une très grande grille et des milliers de générations, ça prendrait beaucoup de mémoire. C'est pour ça qu'il y a une limite (200 générations par défaut dans l'interface).
+- **Les cellules sont créées avec `new` et supprimées à la main** dans le destructeur d'`Organism`. Ça marche (et la copie est interdite pour éviter les doubles suppressions), mais des `std::unique_ptr` seraient plus sûrs.
+- **La correspondance des boutons de la Joy-Con** dépend de Windows : elle est à ajuster avec la vraie manette (les numéros s'affichent dans le terminal).
+- **Pas de parallélisation** (bonus non fait) : le calcul d'une génération se fait sur un seul cœur du processeur.

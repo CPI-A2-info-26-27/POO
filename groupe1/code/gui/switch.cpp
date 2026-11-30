@@ -19,6 +19,7 @@ private:
     const sf::Color buttonTop{78, 78, 86}, buttonBottom{38, 38, 44};    // boutons et sticks
     const sf::Color ring{22, 22, 26};                                    // creux autour des boutons
     const sf::Color icon{215, 215, 225};                                 // lettres et flèches
+    const sf::Color hint{0, 0, 0, 130};                                  // rappel des touches du clavier
 
     // Position des éléments
     const sf::FloatRect leftJoyCon{10, 30, 150, 600};
@@ -99,6 +100,7 @@ private:
     void drawLeftJoyCon(sf::RenderTarget& t) const {
         drawJoyCon(t, leftJoyCon, blueTop, blueBottom, true);
         drawMinusPlus(t, Button::Select, minusCenter, false);
+        drawLabel(t, "(SHIFT)", {minusCenter.x - 12, minusCenter.y + 14}, 1.5f, hint);
         drawStick(t, leftStick);
         const Button arrows[4] = {Button::Up, Button::Right, Button::Down, Button::Left};
         const sf::Vector2f dir[4] = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
@@ -107,6 +109,7 @@ private:
             drawRoundButton(t, arrows[k], c);
             drawArrow(t, c + offset(arrows[k]), dir[k]);
         }
+        drawLabel(t, "(FLECHES)", {arrowsCenter.x, arrowsCenter.y + 64}, 1.5f, hint);
         // Touche de capture (décorative) : un carré arrondi avec un rond creux
         t.draw(roundedRect({captureCenter.x - 13, captureCenter.y - 13, 26, 26}, 5, 5, 5, 5, ring));
         t.draw(gradient(roundedRect({captureCenter.x - 11, captureCenter.y - 11, 22, 22}, 4, 4, 4, 4,
@@ -117,13 +120,16 @@ private:
     void drawRightJoyCon(sf::RenderTarget& t) const {
         drawJoyCon(t, rightJoyCon, redTop, redBottom, false);
         drawMinusPlus(t, Button::Start, plusCenter, true);
+        drawLabel(t, "(ENTREE)", {plusCenter.x + 24, plusCenter.y + 18}, 1.5f, hint);
         const Button face[4] = {Button::X, Button::A, Button::B, Button::Y};
         const char* letters[4] = {"X", "A", "B", "Y"};
+        const char* keys[4] = {"(V)", "(X)", "(C)", "(B)"};          // touche du clavier de chaque bouton
         const sf::Vector2f dir[4] = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
         for (int k = 0; k < 4; k++) {
             sf::Vector2f c = faceCenter + dir[k] * spread;
             drawRoundButton(t, face[k], c);
             drawLabel(t, letters[k], c + offset(face[k]) + sf::Vector2f(0, -7), 2.f, icon);
+            drawLabel(t, keys[k], c + sf::Vector2f(0, radius + 4), 1.5f, hint);
         }
         drawStick(t, rightStick);
         // Touche HOME (décorative) : anneau argenté et petite maison
@@ -220,8 +226,8 @@ public:
         drawLeftJoyCon(t);
         drawRightJoyCon(t);
         drawTablet(t, screen);
-        // Rappel des touches du clavier, sous la console (plutôt que sur les boutons)
-        drawLabel(t, "CLAVIER :   FLECHES    A (X)    B (C)    X (V)    Y (B)    + (ENTREE)    - (SHIFT)    CONSOLE (TAB)",
+        // Les touches générales, sous la console
+        drawLabel(t, "TAB : CHANGER DE CONSOLE      F11 : PLEIN ECRAN      ECHAP : QUITTER",
                   {660, 668}, 1.5f, sf::Color(120, 120, 135));
     }
 

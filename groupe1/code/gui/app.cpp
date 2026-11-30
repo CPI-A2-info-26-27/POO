@@ -29,6 +29,7 @@ private:
     std::unique_ptr<Scene> scene;
     ConsolePicker picker;             // écran de choix de la console au lancement
     bool picking = true;              // true tant que la console n'est pas choisie
+    bool fullscreen = true;           // plein écran au lancement (F11 pour passer en fenêtre)
     sf::RenderWindow window;
     bool mouseButtonDown = false;
     Button mouseButton = Button::A;   // bouton de la console enfoncé à la souris
@@ -71,6 +72,10 @@ private:
 
     // Donne à la fenêtre la taille du dessin, réduite si l'écran du PC est trop petit.
     void resizeWindow(sf::Vector2f size) {
+        if (fullscreen) {             // en plein écran, la fenêtre garde la taille de l'écran
+            fitView();
+            return;
+        }
         float maxHeight = sf::VideoMode::getDesktopMode().height * 0.9f;
         float scale = std::min(1.f, maxHeight / size.y);
         window.setSize({(unsigned)(size.x * scale), (unsigned)(size.y * scale)});
@@ -213,6 +218,11 @@ private:
             window.close();
         else if (e.type == sf::Event::Resized)
             fitView();
+        else if (e.type == sf::Event::KeyPressed && e.key.code == sf::Keyboard::F11) {
+            fullscreen = !fullscreen;  // F11 : plein écran <-> fenêtre
+            mouseButtonDown = false;
+            createWindow();
+        }
         else if (e.type == sf::Event::JoystickButtonPressed || e.type == sf::Event::JoystickButtonReleased ||
                  e.type == sf::Event::JoystickMoved)
             handleJoystick(e);
@@ -258,14 +268,22 @@ private:
         window.setView(view);
     }
 
-public:
-    explicit App(const Settings& s) : console(makeConsole(0)), settings(s) {
-        // On commence par l'écran de choix de la console.
-        sf::Vector2f size = picker.getSize();
-        window.create(sf::VideoMode((unsigned)size.x, (unsigned)size.y),
-                      "Conway - Choix de la console", sf::Style::Default);
+    // Crée (ou recrée) la fenêtre : en plein écran, ou en fenêtre normale.
+    // Dans les deux cas, fitView centre la console sans la déformer.
+    void createWindow() {
+        sf::Vector2f size = picking ? picker.getSize() : console->getSize();
+        if (fullscreen)
+            window.create(sf::VideoMode::getDesktopMode(), "Conway - Jeu de la vie", sf::Style::Fullscreen);
+        else
+            window.create(sf::VideoMode((unsigned)size.x, (unsigned)size.y), "Conway - Jeu de la vie",
+                          sf::Style::Default);
         window.setFramerateLimit(60);
         resizeWindow(size);
+    }
+
+public:
+    explicit App(const Settings& s) : console(makeConsole(0)), settings(s) {
+        createWindow();               // on commence par l'écran de choix de la console
     }
 
     // La boucle principale : événements -> mise à jour -> dessin, 60 fois par seconde.

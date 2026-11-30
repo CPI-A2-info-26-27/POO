@@ -69,19 +69,19 @@ public:
     void draw(Screen& s) override {
         const Organism& o = game.getOrganism();
         s.clear(LIGHTEST);
-        GridView view(o.getLength(), o.getWidth(), 1, 1, Screen::WIDTH - 2, 126);
+        GridView view(o.getLength(), o.getWidth(), 1, 1, W - 2, H - 18);
         view.drawBackground(s, o.isToroidal());
         view.drawGeneration(s, o.getGrid(generation), o.getStones(), nullptr);
 
         // Frise du temps : la partie remplie montre où on en est
-        int width = last() > 0 ? generation * 156 / last() : 156;
-        s.frameRect(1, 128, 158, 4, DARK);
-        s.fillRect(2, 129, width, 2, DARKEST);
+        int width = last() > 0 ? generation * (W - 4) / last() : W - 4;
+        s.frameRect(1, H - 16, W - 2, 4, DARK);
+        s.fillRect(2, H - 15, width, 2, DARKEST);
 
-        s.fillRect(0, 133, Screen::WIDTH, 11, DARKEST);
-        s.drawText(2, 135, "G:" + std::to_string(generation) + "/" + std::to_string(last()), LIGHTEST);
+        s.fillRect(0, H - 11, W, 11, DARKEST);
+        s.drawText(2, H - 9, "G:" + std::to_string(generation) + "/" + std::to_string(last()), LIGHTEST);
         std::string stepLabel = (playing ? "LECTURE" : "PAS:" + std::to_string(stepSize()));
-        s.drawText(158 - PixelFont::textWidth(stepLabel), 135, stepLabel, LIGHT);
+        s.drawText(W - 2 - PixelFont::textWidth(stepLabel), H - 9, stepLabel, LIGHT);
     }
 };
 

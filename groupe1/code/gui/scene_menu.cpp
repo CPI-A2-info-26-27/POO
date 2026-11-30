@@ -67,30 +67,31 @@ public:
         s.clear(LIGHTEST);
         // Fond animé, en vert pâle pour ne pas gêner la lecture
         const Organism& o = background.getOrganism();
-        GridView view(o.getLength(), o.getWidth(), 0, 0, Screen::WIDTH, Screen::HEIGHT);
+        GridView view(o.getLength(), o.getWidth(), 0, 0, W, H);
         for (int r = 0; r < o.getLength(); r++)
             for (int c = 0; c < o.getWidth(); c++)
                 if (o.isAliveAt(r, c))
                     view.drawCell(s, r, c, LIGHT);
 
         // Titre
-        s.fillRect(14, 10, 132, 34, LIGHTEST);
+        s.fillRect((W - 132) / 2, 10, 132, 34, LIGHTEST);
         s.drawTextCentered(14, "CONWAY", DARKEST, 2);
         s.drawTextCentered(32, "GAME OF LIFE", DARK);
 
         // Boîte du menu
-        s.fillRect(36, 54, 88, 64, LIGHTEST);
-        s.frameRect(36, 54, 88, 64, DARKEST);
+        int bx = (W - 88) / 2;          // boîte centrée horizontalement
+        s.fillRect(bx, 54, 88, 64, LIGHTEST);
+        s.frameRect(bx, 54, 88, 64, DARKEST);
         for (int k = 0; k < (int)items.size(); k++) {
             int y = 62 + k * 13;
-            s.drawText(54, y, items[k], k == selected ? DARKEST : DARK);
+            s.drawText(bx + 18, y, items[k], k == selected ? DARKEST : DARK);
             // Le curseur clignote deux fois par seconde
             if (k == selected && (int)(time * 4) % 2 == 0)
-                s.drawText(44, y, ">", DARKEST);
+                s.drawText(bx + 8, y, ">", DARKEST);
         }
 
-        s.fillRect(0, 130, Screen::WIDTH, 14, LIGHTEST);
-        s.drawTextCentered(133, "A: VALIDER", DARK);
+        s.fillRect(0, H - 14, W, 14, LIGHTEST);
+        s.drawTextCentered(H - 11, "A: VALIDER", DARK);
     }
 };
 

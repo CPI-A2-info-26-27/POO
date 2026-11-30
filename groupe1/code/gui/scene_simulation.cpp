@@ -73,33 +73,34 @@ public:
         int gen = o.getStep();
         s.clear(LIGHTEST);
 
-        GridView view(o.getLength(), o.getWidth(), 1, 1, Screen::WIDTH - 2, 130);
+        GridView view(o.getLength(), o.getWidth(), 1, 1, W - 2, H - 14);
         view.drawBackground(s, o.isToroidal());
         const std::vector<bool>* before = gen > 0 ? &o.getGrid(gen - 1) : nullptr;
         view.drawGeneration(s, o.getGrid(gen), o.getStones(), before);
 
         // Barre d'état en bas
-        s.fillRect(0, 133, Screen::WIDTH, 11, DARKEST);
-        s.drawText(2, 135, "G:" + std::to_string(gen), LIGHTEST);
-        s.drawText(56, 135, "P:" + std::to_string(population()), LIGHT);
+        s.fillRect(0, H - 11, W, 11, DARKEST);
+        s.drawText(2, H - 9, "G:" + std::to_string(gen), LIGHTEST);
+        s.drawText(W * 35 / 100, H - 9, "P:" + std::to_string(population()), LIGHT);
         std::string right = paused ? "PAUSE" : "V" + std::to_string(settings.speedIndex + 1);
         if (!paused || (int)(time * 2) % 2 == 0)
-            s.drawText(158 - PixelFont::textWidth(right), 135, right, LIGHTEST);
+            s.drawText(W - 2 - PixelFont::textWidth(right), H - 9, right, LIGHTEST);
 
         // Bandeau de fin
         if (game.isFinished()) {
             std::string title = "LIMITE ATTEINTE";
             if (game.isStable())
                 title = game.getPeriod() == 1 ? "FIGEE !" : "CYCLE DE " + std::to_string(game.getPeriod());
-            s.fillRect(14, 40, 132, 52, LIGHTEST);
-            s.frameRect(14, 40, 132, 52, DARKEST);
-            s.frameRect(16, 42, 128, 48, DARK);
-            s.drawTextCentered(47, title, DARKEST);
-            s.drawTextCentered(58, "GENERATION " + std::to_string(gen), DARK);
+            int bx = (W - 132) / 2, by = H / 2 - 32;   // bandeau centré dans l'écran
+            s.fillRect(bx, by, 132, 52, LIGHTEST);
+            s.frameRect(bx, by, 132, 52, DARKEST);
+            s.frameRect(bx + 2, by + 2, 128, 48, DARK);
+            s.drawTextCentered(by + 7, title, DARKEST);
+            s.drawTextCentered(by + 18, "GENERATION " + std::to_string(gen), DARK);
             if ((int)(time * 2) % 2 == 0) {
-                s.drawTextCentered(70, "A:REPLAY  B:MENU", DARKEST);
+                s.drawTextCentered(by + 30, "A:REPLAY  B:MENU", DARKEST);
                 if (game.isStable() && game.getPeriod() > 1)
-                    s.drawTextCentered(80, "START:CONTINUER", DARKEST);
+                    s.drawTextCentered(by + 40, "START:CONTINUER", DARKEST);
             }
         }
     }

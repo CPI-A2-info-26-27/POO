@@ -97,7 +97,13 @@ public:
     // Taille totale du dessin de la console (la fenêtre s'adapte).
     virtual sf::Vector2f getSize() const = 0;
 
-    // Où l'écran 160x144 est affiché dans la coque (position et taille).
+    // Résolution de l'écran en pixels (160 x 144 pour la Game Boy).
+    virtual sf::Vector2i getResolution() const = 0;
+
+    // Les 4 vraies couleurs de l'écran de cette console.
+    virtual Palette getPalette() const = 0;
+
+    // Où l'écran est affiché dans la coque (position et taille).
     virtual sf::FloatRect getScreenArea() const = 0;
 
     // Dessine la coque, les boutons, et l'image de l'écran.
@@ -118,13 +124,14 @@ public:
         return pressed.count(b) > 0;
     }
 
-    // Convertit un point de la fenêtre en pixel de l'écran 160x144 (pour cliquer sur la grille).
+    // Convertit un point de la fenêtre en pixel de l'écran (pour cliquer sur la grille).
     bool screenPixelAt(sf::Vector2f p, int& x, int& y) const {
         sf::FloatRect area = getScreenArea();
         if (!area.contains(p))
             return false;
-        x = (int)((p.x - area.left) * Screen::WIDTH / area.width);
-        y = (int)((p.y - area.top) * Screen::HEIGHT / area.height);
+        sf::Vector2i res = getResolution();
+        x = (int)((p.x - area.left) * res.x / area.width);
+        y = (int)((p.y - area.top) * res.y / area.height);
         return true;
     }
 };

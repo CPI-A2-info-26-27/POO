@@ -89,7 +89,7 @@ private:
         t.draw(border);
         sf::Sprite sprite(screen);
         sprite.setPosition(area.left, area.top);
-        sprite.setScale(area.width / Screen::WIDTH, area.height / Screen::HEIGHT);
+        sprite.setScale(area.width / getResolution().x, area.height / getResolution().y);
         t.draw(sprite);
     }
 
@@ -163,6 +163,16 @@ public:
 
     sf::Vector2f getSize() const override {
         return {520, 790};
+    }
+
+    sf::Vector2i getResolution() const override {
+        return {160, 144};            // la vraie résolution de la Game Boy
+    }
+
+    Palette getPalette() const override {
+        // Les 4 verts de l'écran d'origine, du plus clair au plus foncé.
+        return {{sf::Color(155, 188, 15), sf::Color(139, 172, 15),
+                 sf::Color(48, 98, 48), sf::Color(15, 56, 15)}};
     }
 
     sf::FloatRect getScreenArea() const override {

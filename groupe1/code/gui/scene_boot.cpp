@@ -47,18 +47,18 @@ public:
     void draw(Screen& s) override {
         s.clear(LIGHTEST);
         if (fileError) {
-            s.drawTextCentered(56, "ERREUR FICHIER", DARKEST);
-            s.drawTextCentered(72, "VOIR LE TERMINAL", DARK);
+            s.drawTextCentered(H / 2 - 16, "ERREUR FICHIER", DARKEST);
+            s.drawTextCentered(H / 2, "VOIR LE TERMINAL", DARK);
             return;
         }
         // Le logo descend pendant 1,5 s puis s'arrête au milieu.
         float t = std::min(time / 1.5f, 1.f);
-        int y = (int)(-20 + t * 70);
+        int y = (int)(-20 + t * (H / 2 - 2));   // de -20 à un peu au-dessus du milieu
         s.drawTextCentered(y, "CONWAY", DARKEST, 3);
         if (time > 1.6f)
-            s.drawTextCentered(84, "GAME OF LIFE", DARK);
+            s.drawTextCentered(H / 2 + 12, "GAME OF LIFE", DARK);
         if (time > 2.0f)
-            s.drawTextCentered(128, "GROUPE 1", DARK);
+            s.drawTextCentered(H - 16, "GROUPE 1", DARK);
     }
 };
 

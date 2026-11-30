@@ -6,10 +6,18 @@
 #include <string>
 #include "pixelfont.cpp"
 
-// Les 4 nuances de vert de l'écran d'origine, de la plus claire à la plus foncée.
+// Les 4 nuances de l'écran, de la plus claire à la plus foncée.
+// Les scènes ne choisissent qu'une nuance : c'est la console qui décide
+// de la vraie couleur (vert sur la Game Boy, autre chose ailleurs).
 enum Shade { LIGHTEST = 0, LIGHT = 1, DARK = 2, DARKEST = 3 };
 
-// L'écran de la console : un tableau de 160 x 144 pixels, comme la vraie Game Boy.
+// Les 4 couleurs réelles d'une console, une par nuance.
+struct Palette {
+    sf::Color colors[4];
+};
+
+// L'écran de la console : un tableau de pixels (160 x 144 sur la Game Boy).
+// Sa taille et ses couleurs dépendent de la console choisie.
 // Les scènes dessinent pixel par pixel dedans, sans savoir sur quelle console
 // elles seront affichées. La console récupère ensuite l'image (getTexture)
 // et l'affiche en grand dans sa coque.
@@ -18,29 +26,35 @@ private:
     sf::Image image;
     sf::Texture texture;
     PixelFont font;
-    sf::Color palette[4];
+    Palette palette;
+    int w = 0, h = 0;
 
 public:
-    static const int WIDTH = 160;
-    static const int HEIGHT = 144;
+    // Prépare un écran de la taille et des couleurs de la console.
+    void configure(sf::Vector2i size, const Palette& p) {
+        w = size.x;
+        h = size.y;
+        palette = p;
+        image.create(w, h, palette.colors[LIGHTEST]);
+        texture.create(w, h);
+    }
 
-    Screen() {
-        palette[LIGHTEST] = sf::Color(155, 188, 15);
-        palette[LIGHT]    = sf::Color(139, 172, 15);
-        palette[DARK]     = sf::Color(48, 98, 48);
-        palette[DARKEST]  = sf::Color(15, 56, 15);
-        image.create(WIDTH, HEIGHT, palette[LIGHTEST]);
-        texture.create(WIDTH, HEIGHT);
+    int width() const {
+        return w;
+    }
+
+    int height() const {
+        return h;
     }
 
     void clear(Shade s = LIGHTEST) {
-        fillRect(0, 0, WIDTH, HEIGHT, s);
+        fillRect(0, 0, w, h, s);
     }
 
     // Les pixels hors de l'écran sont simplement ignorés : pas de plantage.
     void setPixel(int x, int y, Shade s) {
-        if (x >= 0 && x < WIDTH && y >= 0 && y < HEIGHT)
-            image.setPixel(x, y, palette[s]);
+        if (x >= 0 && x < w && y >= 0 && y < h)
+            image.setPixel(x, y, palette.colors[s]);
     }
 
     void fillRect(int x, int y, int w, int h, Shade s) {
@@ -73,8 +87,8 @@ public:
 
     // Même chose, mais centré horizontalement.
     void drawTextCentered(int y, const std::string& text, Shade s, int scale = 1) {
-        int w = PixelFont::textWidth(text) * scale;
-        drawText((WIDTH - w) / 2, y, text, s, scale);
+        int textW = PixelFont::textWidth(text) * scale;
+        drawText((w - textW) / 2, y, text, s, scale);
     }
 
     // Envoie l'image à la carte graphique (une seule fois par image affichée).
@@ -84,7 +98,7 @@ public:
     }
 
     sf::Color colorOf(Shade s) const {
-        return palette[s];
+        return palette.colors[s];
     }
 };
 

@@ -28,7 +28,7 @@ private:
     std::vector<std::vector<int>> undoStack;
 
     GridView view() const {
-        return GridView(settings.rows, settings.cols, 1, 1, Screen::WIDTH - 2, 130);
+        return GridView(settings.rows, settings.cols, 1, 1, W - 2, H - 14);
     }
 
     int& cellAt(int r, int c) {
@@ -117,10 +117,10 @@ public:
         if ((int)(time * 3) % 2 == 0)
             v.drawCursor(s, cursorRow, cursorCol, DARKEST);
 
-        s.fillRect(0, 133, Screen::WIDTH, 11, DARKEST);
-        s.drawText(2, 135, p.name, LIGHTEST);
+        s.fillRect(0, H - 11, W, 11, DARKEST);
+        s.drawText(2, H - 9, p.name, LIGHTEST);
         std::string hint = undoStack.empty() ? "START" : "B:ANNULER";
-        s.drawText(158 - PixelFont::textWidth(hint), 135, hint, LIGHT);
+        s.drawText(W - 2 - PixelFont::textWidth(hint), H - 9, hint, LIGHT);
     }
 };
 

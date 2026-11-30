@@ -82,24 +82,24 @@ public:
 
     void draw(Screen& s) override {
         s.clear(LIGHTEST);
-        s.fillRect(0, 0, Screen::WIDTH, 15, DARKEST);
+        s.fillRect(0, 0, W, 15, DARKEST);
         s.drawTextCentered(4, "REGLAGES", LIGHTEST);
 
         for (int line = 0; line < LINES; line++) {
             int y = 21 + line * 13;
             bool sel = (line == selected);
             if (sel)
-                s.fillRect(4, y - 3, 152, 13, LIGHT);
+                s.fillRect(4, y - 3, W - 8, 13, LIGHT);
             s.drawText(10, y, label(line), sel ? DARKEST : DARK);
             std::string v = value(line);
             if (sel && (int)(time * 3) % 2 == 0)
                 v = "<" + v + ">";
-            s.drawText(150 - PixelFont::textWidth(v), y, v, DARKEST);
+            s.drawText(W - 10 - PixelFont::textWidth(v), y, v, DARKEST);
         }
         // Les cailloux n'ont de sens que si les pierres sont activées
         if (!settings.stones)
             s.fillRect(10, 21 + 5 * 13 + 3, 140, 1, DARK);   // ligne barrée
-        s.drawTextCentered(135, "B: RETOUR", DARK);
+        s.drawTextCentered(H - 9, "B: RETOUR", DARK);
     }
 };
 

@@ -13,8 +13,21 @@ enum class SceneId { None, Boot, Menu, Settings, Editor, Simulation, Replay, Fil
 // telle quelle sur la DS ou la Switch.
 // Chaque méthode renvoie la scène suivante : c'est l'App qui fait le changement.
 class Scene {
+protected:
+    // Taille de l'écran de la console actuelle (160 x 144 sur la Game Boy).
+    // Les scènes placent tout par rapport à W et H : elles s'adaptent donc
+    // à n'importe quelle console.
+    int W = 160;
+    int H = 144;
+
 public:
     virtual ~Scene() = default;
+
+    // Appelée par l'App à la création de la scène et quand on change de console.
+    void setScreenSize(int width, int height) {
+        W = width;
+        H = height;
+    }
 
     // Le joueur a appuyé sur un bouton.
     virtual SceneId onButton(Button b) = 0;

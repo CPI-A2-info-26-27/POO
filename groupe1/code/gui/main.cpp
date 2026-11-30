@@ -4,9 +4,7 @@
 
 #include <cstdlib>
 #include <ctime>
-#include <memory>
 #include "app.cpp"
-#include "gameboy.cpp"
 
 int main(int argc, char* argv[])
 {
@@ -16,7 +14,7 @@ int main(int argc, char* argv[])
     if (argc > 1)
         settings.filePath = argv[1];
 
-    App app(std::make_unique<GameBoy>(), settings);
+    App app(settings);
     app.run();
     return 0;
 }

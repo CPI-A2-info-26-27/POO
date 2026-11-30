@@ -84,8 +84,8 @@ public:
         s.drawTextCentered(8, "FICHIERS", DARKEST, 2);
 
         if (paths.empty()) {
-            s.drawTextCentered(60, "AUCUN FICHIER", DARKEST);
-            s.drawTextCentered(74, "DANS EXEMPLES", DARK);
+            s.drawTextCentered(H / 2 - 12, "AUCUN FICHIER", DARKEST);
+            s.drawTextCentered(H / 2 + 2, "DANS EXEMPLES", DARK);
         } else {
             // On fait défiler la liste pour que la ligne choisie reste visible.
             int first = std::max(0, std::min(selected - VISIBLE / 2, (int)paths.size() - VISIBLE));
@@ -98,11 +98,11 @@ public:
             }
         }
 
-        s.fillRect(0, 130, Screen::WIDTH, 14, LIGHTEST);
+        s.fillRect(0, H - 14, W, 14, LIGHTEST);
         if (message > 0)
-            s.drawTextCentered(133, "ERREUR FICHIER", DARKEST);
+            s.drawTextCentered(H - 11, "ERREUR FICHIER", DARKEST);
         else
-            s.drawTextCentered(133, "A:LANCER B:MENU", DARK);
+            s.drawTextCentered(H - 11, "A:LANCER B:MENU", DARK);
     }
 };
 

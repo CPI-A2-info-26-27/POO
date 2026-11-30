@@ -4,6 +4,7 @@
 #include <SFML/Graphics.hpp>
 #include <memory>
 #include "console.cpp"
+#include "gameboy.cpp"
 #include "scene_boot.cpp"
 #include "scene_editor.cpp"
 #include "scene_files.cpp"
@@ -18,6 +19,7 @@
 class App {
 private:
     std::unique_ptr<Console> console;
+    int consoleIndex = 0;             // position de la console actuelle dans la liste
     Settings settings;
     Game game;
     Screen screen;
@@ -41,8 +43,43 @@ private:
     }
 
     void goTo(SceneId id) {
-        if (id != SceneId::None)
+        if (id != SceneId::None) {
             scene = makeScene(id);
+            scene->setScreenSize(screen.width(), screen.height());
+        }
+    }
+
+    // "Fabrique" des consoles : la liste de toutes les consoles disponibles.
+    // Pour ajouter une console, on ajoute une ligne ici (et on augmente CONSOLE_COUNT).
+    static const int CONSOLE_COUNT = 1;
+    static std::unique_ptr<Console> makeConsole(int index) {
+        switch (index) {
+            default: return std::make_unique<GameBoy>();
+        }
+    }
+
+    // Prépare l'écran, la scène et la fenêtre pour la console actuelle.
+    void applyConsole() {
+        screen.configure(console->getResolution(), console->getPalette());
+        if (scene)
+            scene->setScreenSize(screen.width(), screen.height());
+
+        // Taille de la fenêtre : celle de la console, réduite si l'écran est trop petit.
+        sf::Vector2f size = console->getSize();
+        float maxHeight = sf::VideoMode::getDesktopMode().height * 0.9f;
+        float scale = std::min(1.f, maxHeight / size.y);
+        window.setSize({(unsigned)(size.x * scale), (unsigned)(size.y * scale)});
+        window.setTitle("Conway " + console->getName() + " - Jeu de la vie");
+        fitView();
+    }
+
+    // Touche TAB : on passe à la console suivante. La partie (game) et l'écran
+    // en cours (scene) sont gardés : seule la console change autour.
+    void switchConsole() {
+        consoleIndex = (consoleIndex + 1) % CONSOLE_COUNT;
+        console = makeConsole(consoleIndex);
+        mouseButtonDown = false;
+        applyConsole();
     }
 
     // Clavier -> bouton de console. Renvoie false si la touche ne sert à rien.
@@ -68,6 +105,8 @@ private:
         if (e.type == sf::Event::Closed ||
             (e.type == sf::Event::KeyPressed && e.key.code == sf::Keyboard::Escape))
             window.close();
+        else if (e.type == sf::Event::KeyPressed && e.key.code == sf::Keyboard::Tab)
+            switchConsole();
         else if (e.type == sf::Event::KeyPressed && keyToButton(e.key.code, b)) {
             console->press(b);
             goTo(scene->onButton(b));
@@ -109,16 +148,13 @@ private:
     }
 
 public:
-    App(std::unique_ptr<Console> c, const Settings& s) : console(std::move(c)), settings(s) {
-        // Taille de la fenêtre : celle de la console, réduite si l'écran est trop petit.
+    explicit App(const Settings& s) : console(makeConsole(0)), settings(s) {
         sf::Vector2f size = console->getSize();
-        float maxHeight = sf::VideoMode::getDesktopMode().height * 0.9f;
-        float scale = std::min(1.f, maxHeight / size.y);
-        window.create(sf::VideoMode((unsigned)(size.x * scale), (unsigned)(size.y * scale)),
-                      "Conway Boy - Jeu de la vie", sf::Style::Default);
+        window.create(sf::VideoMode((unsigned)size.x, (unsigned)size.y),
+                      "Conway - Jeu de la vie", sf::Style::Default);
         window.setFramerateLimit(60);
-        fitView();
-        scene = makeScene(SceneId::Boot);
+        applyConsole();
+        goTo(SceneId::Boot);
     }
 
     // La boucle principale : événements -> mise à jour -> dessin, 60 fois par seconde.

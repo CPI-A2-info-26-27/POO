@@ -1,6 +1,6 @@
 # Le jeu de la vie de Conway : explication du projet (groupe 1)
 
-Ce document explique **tout le projet**, simplement, pour que n'importe qui (du groupe ou pas) puisse le comprendre et répondre aux questions du jury.
+Ce document présente le projet : la règle du jeu, l'organisation du code, la façon de le compiler et de l'utiliser.
 
 ---
 
@@ -233,7 +233,7 @@ On peut aussi donner un fichier au lancement : `./gameboy exemples/planeur.txt`.
 
 ---
 
-## 8. Les notions de POO utilisées (à citer au jury)
+## 8. Les notions de POO utilisées
 
 | Notion | Où dans le projet |
 |---|---|
@@ -259,35 +259,7 @@ Les diagrammes UML (classes, activité, séquence) sont dans le livrable du grou
 
 ---
 
-## 9. Questions probables du jury
-
-**Pourquoi deux hiérarchies (états et règles) ?**
-Parce que ce sont deux choses différentes : *ce qu'est* une cellule (vivante, morte, pierre) et *comment elle évolue* (la règle). On peut changer l'un sans toucher à l'autre.
-
-**Comment détectez-vous la fin ?**
-On garde chaque génération dans `history`. Si la nouvelle grille est identique à une ancienne, le jeu est soit figé, soit en boucle. La distance entre les deux donne la période.
-
-**Pourquoi calculer en deux passes ?**
-Pour que toutes les cellules utilisent l'état de la même génération (voir section 4).
-
-**Comment marche le mode torique ?**
-Quand on cherche une voisine hors de la grille, on « replie » la coordonnée avec un modulo : la ligne −1 devient la dernière ligne.
-
-**Comment ajouter une nouvelle console ?**
-Créer une classe fille de `Console` (comme `ds.cpp`), puis ajouter une ligne dans `makeConsole` (`console_picker.cpp`). Rien d'autre ne change.
-
-**Comment la DS sait-elle qu'on touche l'écran du bas ?**
-Au clic, l'App regarde si la souris est sur un bouton, sur l'écran du haut ou sur l'écran du bas. Elle convertit la position en pixel de cet écran, puis la donne à la scène (`onSecondScreenClick`).
-
-**Comment testez-vous que le jeu est juste ?**
-Avec `gridAfter` : on part d'une grille connue, on avance de N générations, et on compare avec le résultat attendu (section 6).
-
-**D'où vient le nom « Conway » ?**
-De John Horton Conway, l'inventeur du jeu de la vie (1970).
-
----
-
-## 10. Les limites connues (à assumer si on nous les pose)
+## 9. Limites et améliorations possibles
 
 - **Des `.cpp` inclus au lieu de `.h` + `.cpp`** : plus simple à compiler, mais tout est recompilé à chaque fois. Sur un gros projet, on séparerait déclarations (`.h`) et définitions (`.cpp`).
 - **L'historique garde toutes les générations en mémoire** : parfait pour le replay et la détection de cycles, mais sur une très grande grille et des milliers de générations, ça prendrait beaucoup de mémoire. C'est pour ça qu'il y a une limite (200 générations par défaut dans l'interface).

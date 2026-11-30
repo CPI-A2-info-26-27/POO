@@ -5,7 +5,7 @@
 #include "screen.cpp"
 
 // Identifiant de chaque écran du jeu. None = "on reste sur la scène actuelle".
-enum class SceneId { None, Boot, Menu, Settings, Editor, Simulation, Replay };
+enum class SceneId { None, Boot, Menu, Settings, Editor, Simulation, Replay, Files };
 
 // Classe abstraite : un écran du jeu (menu, réglages, simulation...).
 // Une scène reçoit des boutons logiques et dessine dans l'écran 160x144.

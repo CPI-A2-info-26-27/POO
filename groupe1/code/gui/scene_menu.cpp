@@ -1,7 +1,6 @@
 #ifndef SCENE_MENU_CPP
 #define SCENE_MENU_CPP
 
-#include <iostream>
 #include <string>
 #include <vector>
 #include "gridview.cpp"
@@ -17,8 +16,6 @@ private:
     std::vector<std::string> items = {"JOUER", "DESSINER", "FICHIER", "REGLAGES"};
     int selected = 0;
     float time = 0;
-    float message = 0;           // durée restante du message d'erreur
-    std::string messageText;
 
     Game background;             // la petite simulation décorative
     float backgroundClock = 0;
@@ -48,20 +45,8 @@ public:
             }
             if (selected == 1)
                 return SceneId::Editor;
-            if (selected == 2) {
-                if (settings.filePath.empty()) {
-                    messageText = "AUCUN FICHIER";
-                    message = 2;
-                    return SceneId::None;
-                }
-                std::string error;
-                if (game.loadFile(settings.filePath, error))
-                    return SceneId::Simulation;
-                std::cerr << error << '\n';
-                messageText = "ERREUR FICHIER";
-                message = 2;
-                return SceneId::None;
-            }
+            if (selected == 2)
+                return SceneId::Files;   // liste des fichiers du dossier exemples
             return SceneId::Settings;
         }
         return SceneId::None;
@@ -69,7 +54,6 @@ public:
 
     SceneId update(float dt) override {
         time += dt;
-        message -= dt;
         backgroundClock += dt;
         if (backgroundClock > 0.25f) {
             backgroundClock = 0;
@@ -106,10 +90,7 @@ public:
         }
 
         s.fillRect(0, 130, Screen::WIDTH, 14, LIGHTEST);
-        if (message > 0)
-            s.drawTextCentered(133, messageText, DARKEST);
-        else
-            s.drawTextCentered(133, "A: VALIDER", DARK);
+        s.drawTextCentered(133, "A: VALIDER", DARK);
     }
 };
 

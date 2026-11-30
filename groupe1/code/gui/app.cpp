@@ -6,6 +6,7 @@
 #include "console.cpp"
 #include "scene_boot.cpp"
 #include "scene_editor.cpp"
+#include "scene_files.cpp"
 #include "scene_menu.cpp"
 #include "scene_replay.cpp"
 #include "scene_settings.cpp"
@@ -33,6 +34,7 @@ private:
             case SceneId::Editor:     return std::make_unique<EditorScene>(settings, game);
             case SceneId::Simulation: return std::make_unique<SimulationScene>(settings, game);
             case SceneId::Replay:     return std::make_unique<ReplayScene>(game);
+            case SceneId::Files:      return std::make_unique<FilesScene>(settings, game);
             case SceneId::Boot:       return std::make_unique<BootScene>(settings, game);
             default:                  return std::make_unique<MenuScene>(settings, game);
         }

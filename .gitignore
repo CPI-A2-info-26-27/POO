@@ -5,3 +5,4 @@ groupe1/code/*.exe
 groupe1/code/*.dll
 groupe1/code/**/*_out/
 groupe1/code/*_out/
+groupe1/code/tests

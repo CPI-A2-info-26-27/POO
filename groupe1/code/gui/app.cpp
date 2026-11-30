@@ -7,6 +7,7 @@
 #include "scene_boot.cpp"
 #include "scene_menu.cpp"
 #include "scene_settings.cpp"
+#include "scene_simulation.cpp"
 
 // L'application : la fenêtre, la boucle principale et le changement de scène.
 // Elle relie trois choses qui ne se connaissent pas entre elles :
@@ -27,6 +28,7 @@ private:
         switch (id) {
             case SceneId::Menu:       return std::make_unique<MenuScene>(settings, game);
             case SceneId::Settings:   return std::make_unique<SettingsScene>(settings);
+            case SceneId::Simulation: return std::make_unique<SimulationScene>(settings, game);
             case SceneId::Boot:       return std::make_unique<BootScene>(settings, game);
             default:                  return std::make_unique<MenuScene>(settings, game);
         }

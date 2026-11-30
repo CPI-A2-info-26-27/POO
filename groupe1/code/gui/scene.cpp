@@ -1,0 +1,38 @@
+#ifndef SCENE_CPP
+#define SCENE_CPP
+
+#include "buttons.cpp"
+#include "screen.cpp"
+
+// Identifiant de chaque écran du jeu. None = "on reste sur la scène actuelle".
+enum class SceneId { None, Boot, Menu, Settings, Editor, Simulation, Replay };
+
+// Classe abstraite : un écran du jeu (menu, réglages, simulation...).
+// Une scène reçoit des boutons logiques et dessine dans l'écran 160x144.
+// Elle ne connaît ni SFML window, ni la console : on peut donc la réutiliser
+// telle quelle sur la DS ou la Switch.
+// Chaque méthode renvoie la scène suivante : c'est l'App qui fait le changement.
+class Scene {
+public:
+    virtual ~Scene() = default;
+
+    // Le joueur a appuyé sur un bouton.
+    virtual SceneId onButton(Button b) = 0;
+
+    // Appelée à chaque image ; dt = temps écoulé en secondes.
+    virtual SceneId update(float dt) {
+        (void)dt;
+        return SceneId::None;
+    }
+
+    // Le joueur a cliqué directement sur l'écran (pixel x, y). Facultatif.
+    virtual SceneId onScreenClick(int x, int y) {
+        (void)x;
+        (void)y;
+        return SceneId::None;
+    }
+
+    virtual void draw(Screen& screen) = 0;
+};
+
+#endif

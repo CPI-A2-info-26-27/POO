@@ -26,10 +26,10 @@ copy /y "%SFML%\bin\sfml-audio-2.dll" .. >nul
 copy /y "%SFML%\bin\openal32.dll" .. >nul
 rem ... et des DLL du compilateur qui vont avec (sinon Windows peut prendre
 rem celles d'un autre g++ installe sur le PC : erreur "point d'entree introuvable")
-if exist C:\mingw64\bin\libstdc++-6.dll (
-    copy /y C:\mingw64\bin\libstdc++-6.dll .. >nul
-    copy /y C:\mingw64\bin\libgcc_s_seh-1.dll .. >nul
-    copy /y C:\mingw64\bin\libwinpthread-1.dll .. >nul
+if exist "C:\mingw64\bin\libstdc++-6.dll" (
+    copy /y "C:\mingw64\bin\libstdc++-6.dll" .. >nul
+    copy /y "C:\mingw64\bin\libgcc_s_seh-1.dll" .. >nul
+    copy /y "C:\mingw64\bin\libwinpthread-1.dll" .. >nul
 )
 echo Build OK : groupe1\code\gameboy_v2.exe
 

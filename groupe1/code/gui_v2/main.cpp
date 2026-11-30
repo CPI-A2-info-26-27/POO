@@ -16,6 +16,7 @@ int main(int argc, char* argv[])
         settings.filePath = argv[1];
 
     App app(settings);
+    app.loadGames(argv[0]);           // V2 : chemins des autres jeux (gui_v2/games.txt)
     app.run();
     return 0;
 }

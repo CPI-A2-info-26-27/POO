@@ -225,6 +225,12 @@ public:
         (void)running;
     }
 
+    // Affiche un court message (ex : "Jeu non installé"). error = true pour une erreur.
+    virtual void showMessage(const std::string& text, bool error) {
+        (void)text;
+        (void)error;
+    }
+
     // Le jeu choisi sur l'accueil.
     virtual int getSelectedGame() const = 0;
 };

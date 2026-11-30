@@ -16,6 +16,7 @@
 #include "../gui/scene_simulation.cpp"
 #include "ds_home.cpp"
 #include "gameboy_home.cpp"
+#include "launcher.cpp"
 #include "switch_home.cpp"
 
 // L'application V2 : la même que la V1 (dossier gui/), avec en plus
@@ -38,6 +39,7 @@ private:
     sf::RenderTexture homeImage;      // V2 : image haute définition de l'accueil
     sf::RenderTexture secondImage;    // V2 : pareil pour le 2e écran (DS)
     sf::Texture blackScreen;          // V2 : écran éteint, affiché sous l'accueil
+    GameLauncher launcher;            // V2 : lance les autres jeux (chemins dans games.txt)
     ConsolePicker picker;             // écran de choix de la console au lancement
     bool picking = true;              // true tant que la console n'est pas choisie
     bool fullscreen = true;           // plein écran au lancement (F11 pour passer en fenêtre)
@@ -143,6 +145,14 @@ private:
             if (!scene)
                 goTo(SceneId::Boot);     // premier lancement : écran de démarrage du jeu
         }                                // sinon on reprend la partie là où elle était
+        else if (action == HomeAction::StartOther) {
+            // Un autre jeu : on lance son .exe, il s'ouvre dans sa propre fenêtre.
+            const std::string& title = gameList()[home->getSelectedGame()].title;
+            if (launcher.launch(title))
+                home->showMessage(title + " est lancé", false);
+            else
+                home->showMessage("Jeu non installé (voir games.txt)", true);
+        }
     }
 
     // V2 : bouton HOME (touche H) : retour à l'accueil, le jeu reste en pause.
@@ -392,6 +402,11 @@ private:
     }
 
 public:
+    // V2 : lit games.txt. exePath = argv[0], le chemin du programme.
+    void loadGames(const std::string& exePath) {
+        launcher.load(std::filesystem::absolute(std::filesystem::u8path(exePath)).parent_path());
+    }
+
     explicit App(const Settings& s) : console(makeConsole(0)), settings(s) {
         createWindow();               // on commence par l'écran de choix de la console
     }

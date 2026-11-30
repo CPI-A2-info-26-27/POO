@@ -24,6 +24,9 @@ private:
     int running = -1;            // jeu en pause (-1 = aucun)
     float fade = 0;              // fondu blanc qui s'efface (entrée dans le menu)
     sf::RenderTexture shell;     // image de la console, pour animer le couvercle
+    std::string message;         // message temporaire dans la barre du bas
+    bool messageError = false;
+    float messageTime = 0;
 
     const float OPEN = 0.9f;     // durée de l'ouverture du couvercle
     const float LAUNCH = 0.9f;
@@ -173,7 +176,10 @@ private:
         }
         // Barre du bas : aide
         ui::fill(t, {0, 344, 512, 40}, sf::Color(225, 228, 236));
-        ui::text(t, "Touchez le panneau ou appuyez sur A", {256, 353}, 16, ink, ui::Align::Center);
+        if (messageTime > 0)
+            ui::text(t, message, {256, 353}, 16, messageError ? sf::Color(210, 50, 50) : blue, ui::Align::Center);
+        else
+            ui::text(t, "Touchez le panneau ou appuyez sur A", {256, 353}, 16, ink, ui::Align::Center);
     }
 
     // ----- Écran d'avertissement -----
@@ -233,6 +239,7 @@ public:
         time += dt;
         clock += dt;
         fade -= dt;
+        messageTime -= dt;
         if (phase == Phase::Open && time - dt < OPEN && time >= OPEN)
             playSound(Sfx::Click);                   // le couvercle arrive en butée
         if (phase == Phase::Open && time > OPEN + 0.3f) {
@@ -356,6 +363,13 @@ public:
         selected = game;
         fade = 0.3f;
         setPhase(Phase::Menu);
+    }
+
+    void showMessage(const std::string& text, bool error) override {
+        playSound(error ? Sfx::Error : Sfx::Select);
+        message = text;
+        messageError = error;
+        messageTime = 3;
     }
 
     int getSelectedGame() const override {

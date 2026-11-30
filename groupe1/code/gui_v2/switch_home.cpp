@@ -70,8 +70,8 @@ private:
         time = 0;
     }
 
-    void showToast(const std::string& message) {
-        playSound(Sfx::Error);
+    void showToast(const std::string& message, bool error = true) {
+        playSound(error ? Sfx::Error : Sfx::Select);
         toast = message;
         toastTime = 2.2f;
     }
@@ -286,8 +286,7 @@ public:
                 running = LIFE;
                 return HomeAction::StartLife;
             }
-            showToast("Lancement des autres jeux : bientôt");
-            return HomeAction::StartOther;
+            return HomeAction::StartOther;        // l'App lance le jeu puis appelle showMessage
         }
         return HomeAction::None;
     }
@@ -449,6 +448,10 @@ public:
         selectedTile = game;
         fadeIn = 0.3f;
         setPhase(Phase::Home);
+    }
+
+    void showMessage(const std::string& text, bool error) override {
+        showToast(text, error);
     }
 
     int getSelectedGame() const override {

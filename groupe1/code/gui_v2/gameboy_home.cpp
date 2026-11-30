@@ -30,6 +30,7 @@ private:
     std::unique_ptr<sf::RenderTexture> fronts[GAME_COUNT];
     std::unique_ptr<sf::RenderTexture> back;
     sf::RenderTexture shell;     // image de la console (pour la secousse)
+    std::string message;         // affiché sur l'écran quand un autre jeu est lancé
 
     // Taille d'une cartouche en vrai (à l'échelle de la console dessinée)
     const float CART_W = 300, CART_H = 345;
@@ -367,8 +368,9 @@ public:
                 ui::pixelText(t, "CARTOUCHE PRETE", {160, 200}, 2, green3);
         }
         if (phase == Phase::Playing && inserted != LIFE && inserted >= 0) {
-            ui::pixelText(t, gameList()[inserted].title, {160, 110}, 2, green4);
-            ui::pixelText(t, "B : RETIRER", {160, 200}, 2, green3);
+            ui::pixelText(t, gameList()[inserted].title, {160, 80}, 2, green4);
+            ui::pixelText(t, message, {160, 130}, 2, green4);
+            ui::pixelText(t, "B : RETIRER", {160, 220}, 2, green3);
         }
     }
 
@@ -416,6 +418,12 @@ public:
             playSound(Sfx::Click);               // l'interrupteur repasse sur OFF
             setPhase(Phase::Eject);
         }
+    }
+
+    // Le texte est écrit en majuscules sans accents (police pixel).
+    void showMessage(const std::string&, bool error) override {
+        playSound(error ? Sfx::Error : Sfx::Select);
+        message = error ? "NON INSTALLE" : "JEU LANCE !";
     }
 
     int getSelectedGame() const override {

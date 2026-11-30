@@ -3,45 +3,38 @@
 
 #include <SFML/Graphics.hpp>
 #include <memory>
-#include <string>
 #include "console.cpp"
+#include "scene_boot.cpp"
+#include "scene_menu.cpp"
+#include "scene_settings.cpp"
 
-// L'application : la fenêtre et la boucle principale.
-// Étape 2 : on affiche seulement la console et un écran de test
-// qui montre le dernier bouton appuyé.
+// L'application : la fenêtre, la boucle principale et le changement de scène.
+// Elle relie trois choses qui ne se connaissent pas entre elles :
+//   la Console (le dessin de la coque), la Scene (l'écran du jeu) et le Game (la logique).
 class App {
 private:
     std::unique_ptr<Console> console;
+    Settings settings;
+    Game game;
     Screen screen;
+    std::unique_ptr<Scene> scene;
     sf::RenderWindow window;
     bool mouseButtonDown = false;
     Button mouseButton = Button::A;   // bouton de la console enfoncé à la souris
-    std::string lastButton = "AUCUN";
 
-    static std::string nameOf(Button b) {
-        switch (b) {
-            case Button::Up:     return "HAUT";
-            case Button::Down:   return "BAS";
-            case Button::Left:   return "GAUCHE";
-            case Button::Right:  return "DROITE";
-            case Button::A:      return "A";
-            case Button::B:      return "B";
-            case Button::Start:  return "START";
-            default:             return "SELECT";
+    // "Fabrique" : crée la scène demandée.
+    std::unique_ptr<Scene> makeScene(SceneId id) {
+        switch (id) {
+            case SceneId::Menu:       return std::make_unique<MenuScene>(settings, game);
+            case SceneId::Settings:   return std::make_unique<SettingsScene>(settings);
+            case SceneId::Boot:       return std::make_unique<BootScene>(settings, game);
+            default:                  return std::make_unique<MenuScene>(settings, game);
         }
     }
 
-    void onButton(Button b) {
-        lastButton = nameOf(b);
-    }
-
-    void drawTestScreen() {
-        screen.clear(LIGHTEST);
-        screen.drawTextCentered(30, "CONWAY", DARKEST, 3);
-        screen.drawTextCentered(70, "DERNIER BOUTON :", DARK);
-        screen.drawTextCentered(84, lastButton, DARKEST, 2);
-        for (int s = 0; s < 4; s++)       // les 4 nuances de vert
-            screen.fillRect(40 + s * 20, 120, 20, 10, (Shade)s);
+    void goTo(SceneId id) {
+        if (id != SceneId::None)
+            scene = makeScene(id);
     }
 
     // Clavier -> bouton de console. Renvoie false si la touche ne sert à rien.
@@ -69,7 +62,7 @@ private:
             window.close();
         else if (e.type == sf::Event::KeyPressed && keyToButton(e.key.code, b)) {
             console->press(b);
-            onButton(b);
+            goTo(scene->onButton(b));
         }
         else if (e.type == sf::Event::KeyReleased && keyToButton(e.key.code, b))
             console->release(b);
@@ -81,10 +74,10 @@ private:
                 console->press(b);
                 mouseButtonDown = true;
                 mouseButton = b;
-                onButton(b);
+                goTo(scene->onButton(b));
             }
             else if (console->screenPixelAt(p, sx, sy))
-                lastButton = "ECRAN " + std::to_string(sx) + "," + std::to_string(sy);
+                goTo(scene->onScreenClick(sx, sy));
         }
         else if (e.type == sf::Event::MouseButtonReleased && mouseButtonDown) {
             console->release(mouseButton);
@@ -108,7 +101,7 @@ private:
     }
 
 public:
-    explicit App(std::unique_ptr<Console> c) : console(std::move(c)) {
+    App(std::unique_ptr<Console> c, const Settings& s) : console(std::move(c)), settings(s) {
         // Taille de la fenêtre : celle de la console, réduite si l'écran est trop petit.
         sf::Vector2f size = console->getSize();
         float maxHeight = sf::VideoMode::getDesktopMode().height * 0.9f;
@@ -117,16 +110,20 @@ public:
                       "Conway Boy - Jeu de la vie", sf::Style::Default);
         window.setFramerateLimit(60);
         fitView();
+        scene = makeScene(SceneId::Boot);
     }
 
     // La boucle principale : événements -> mise à jour -> dessin, 60 fois par seconde.
     void run() {
+        sf::Clock clock;
         while (window.isOpen()) {
             sf::Event e;
             while (window.pollEvent(e))
                 handleEvent(e);
 
-            drawTestScreen();
+            goTo(scene->update(clock.restart().asSeconds()));
+
+            scene->draw(screen);
             window.clear(sf::Color(28, 28, 34));
             console->draw(window, screen.getTexture());
             window.display();

@@ -1,13 +1,22 @@
 // Interface graphique du jeu de la vie : "Conway Boy".
-// Étape 2 : on ouvre la fenêtre avec la Game Boy et on teste les boutons.
+// Utilisation : ./gameboy [fichier_grille.txt]
+// Si un fichier est donné, la simulation démarre directement avec cette grille.
 
+#include <cstdlib>
+#include <ctime>
 #include <memory>
 #include "app.cpp"
 #include "gameboy.cpp"
 
-int main()
+int main(int argc, char* argv[])
 {
-    App app(std::make_unique<GameBoy>());
+    std::srand((unsigned)std::time(nullptr));
+
+    Settings settings;
+    if (argc > 1)
+        settings.filePath = argv[1];
+
+    App app(std::make_unique<GameBoy>(), settings);
     app.run();
     return 0;
 }

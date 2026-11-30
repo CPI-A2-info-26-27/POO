@@ -19,6 +19,8 @@ private:
     int width;
     bool withStones;
     bool torique = false;   // true : les bords se rejoignent (haut/bas, gauche/droite)
+    int alivePercent = 10;  // chance (en %) qu'une case soit vivante au départ
+    int stonePercent = 11;  // chance (en %) qu'une case soit une pierre (si withStones)
     std::vector<Cell*> grid;
     const Rules& rules;
     std::vector<std::vector<bool>> history;
@@ -76,10 +78,9 @@ public:
     void init_organism() {
         std::vector<const CellState*> states;
         for (int k = 0; k < length * width; k++) {
-            int roll = std::rand() % 9;
-            if (withStones && roll == 0)
+            if (withStones && std::rand() % 100 < stonePercent)
                 states.push_back(&STONE_STATE);
-            else if (std::rand() % 10 == 0)
+            else if (std::rand() % 100 < alivePercent)
                 states.push_back(&ALIVE_STATE);
             else
                 states.push_back(&DEAD_STATE);
@@ -133,6 +134,12 @@ public:
     // À appeler avant de créer la grille (init_organism / init_from_file).
     void setTorique(bool t) {
         torique = t;
+    }
+
+    // Taux d'apparition en pourcentage (0 à 100), utilisés par init_organism().
+    void setSpawnRates(int alivePct, int stonePct) {
+        alivePercent = alivePct;
+        stonePercent = stonePct;
     }
 
     bool isTorique() const {

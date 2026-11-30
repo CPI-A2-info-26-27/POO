@@ -5,6 +5,7 @@
 #include <memory>
 #include "console.cpp"
 #include "scene_boot.cpp"
+#include "scene_editor.cpp"
 #include "scene_menu.cpp"
 #include "scene_settings.cpp"
 #include "scene_simulation.cpp"
@@ -28,6 +29,7 @@ private:
         switch (id) {
             case SceneId::Menu:       return std::make_unique<MenuScene>(settings, game);
             case SceneId::Settings:   return std::make_unique<SettingsScene>(settings);
+            case SceneId::Editor:     return std::make_unique<EditorScene>(settings, game);
             case SceneId::Simulation: return std::make_unique<SimulationScene>(settings, game);
             case SceneId::Boot:       return std::make_unique<BootScene>(settings, game);
             default:                  return std::make_unique<MenuScene>(settings, game);

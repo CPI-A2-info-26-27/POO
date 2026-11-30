@@ -12,7 +12,7 @@ int main(int argc, char* argv[])
     const int maxGenerations = 100;
     const bool withStones = false;
 
-    Rules rules;
+    ConwayRules rules;
     Organism o("test", length, width, rules, withStones);
 
     if (argc > 1) {

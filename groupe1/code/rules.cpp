@@ -3,9 +3,19 @@
 
 #include "cellstate.cpp"
 
+// Classe abstraite : une "règle" sait calculer le prochain état d'une cellule.
+// On peut créer d'autres règles plus tard (HighLife, Seeds...) sans toucher
+// à Cell ni à Organism : il suffit d'hériter de Rules.
 class Rules {
 public:
-    const CellState* next(const CellState& current, int aliveNeighbors) const {
+    virtual ~Rules() = default;
+    virtual const CellState* next(const CellState& current, int aliveNeighbors) const = 0;
+};
+
+// La règle classique de Conway (B3/S23).
+class ConwayRules : public Rules {
+public:
+    const CellState* next(const CellState& current, int aliveNeighbors) const override {
         if (current.isStone())
             return &STONE_STATE;
 

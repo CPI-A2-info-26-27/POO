@@ -11,7 +11,8 @@
 // Éditeur : on dessine la grille de départ avant de lancer la simulation.
 //   Croix  : déplacer le curseur      A      : poser le motif (ou basculer une case)
 //   SELECT : motif suivant            START  : lancer la simulation
-//   B      : retour au menu           Clic sur l'écran : poser à cet endroit
+//   B      : annuler la dernière pose (ou retour au menu s'il n'y a rien à annuler)
+//   Clic sur l'écran : poser à cet endroit
 class EditorScene : public Scene {
 private:
     Settings& settings;
@@ -21,6 +22,10 @@ private:
     int current = 0;                 // motif choisi
     int cursorRow, cursorCol;
     float time = 0;
+
+    // Pile d'annulation : avant chaque pose, on garde une copie de la grille.
+    // B reprend la dernière copie (comme Ctrl+Z).
+    std::vector<std::vector<int>> undoStack;
 
     GridView view() const {
         return GridView(settings.rows, settings.cols, 1, 1, Screen::WIDTH - 2, 130);
@@ -32,6 +37,7 @@ private:
 
     // Pose le motif courant avec son coin haut gauche sous le curseur.
     void place() {
+        undoStack.push_back(cells);     // sauvegarde avant de modifier
         const Pattern& p = patterns[current];
         if (p.width() == 1 && p.height() == 1) {
             // Une seule case : on fait tourner morte -> vivante -> pierre -> morte
@@ -61,7 +67,12 @@ public:
             case Button::Right:  cursorCol = (cursorCol + 1) % settings.cols; break;
             case Button::A:      place(); break;
             case Button::Select: current = (current + 1) % (int)patterns.size(); break;
-            case Button::B:      return SceneId::Menu;
+            case Button::B:
+                if (undoStack.empty())
+                    return SceneId::Menu;       // rien à annuler : on quitte l'éditeur
+                cells = undoStack.back();       // on remet la grille d'avant
+                undoStack.pop_back();
+                break;
             case Button::Start:
                 settings.applyTo(game);
                 game.newFromValues(settings.rows, settings.cols, cells);
@@ -108,7 +119,8 @@ public:
 
         s.fillRect(0, 133, Screen::WIDTH, 11, DARKEST);
         s.drawText(2, 135, p.name, LIGHTEST);
-        s.drawText(158 - PixelFont::textWidth("START"), 135, "START", LIGHT);
+        std::string hint = undoStack.empty() ? "START" : "B:ANNULER";
+        s.drawText(158 - PixelFont::textWidth(hint), 135, hint, LIGHT);
     }
 };
 

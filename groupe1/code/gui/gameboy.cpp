@@ -17,6 +17,7 @@ private:
     const sf::Color berry{150, 30, 85};          // boutons A et B
     const sf::Color navy{44, 52, 140};           // textes
     const sf::Color rubber{125, 125, 135};       // Start / Select
+    const sf::Color hint{130, 130, 150};         // rappel des touches du clavier
 
     // Position des éléments
     const sf::Vector2f dpadCenter{130, 545};
@@ -113,6 +114,7 @@ private:
                 t.draw(p);
             }
         t.draw(circle(dpadCenter, 9, sf::Color(45, 45, 52)));
+        drawLabel(t, "(FLECHES)", {dpadCenter.x, dpadCenter.y + 70}, 1.f, hint);
     }
 
     void drawRoundButton(sf::RenderTarget& t, Button b, sf::Vector2f c, const std::string& label) const {
@@ -120,12 +122,14 @@ private:
         t.draw(circle(c + offset(b), 28, shade(berry, b)));
         t.draw(circle(c + offset(b) + sf::Vector2f(-8, -9), 7, sf::Color(185, 70, 120)));  // reflet
         drawLabel(t, label, {c.x, c.y + 38}, 2.f, navy);
+        drawLabel(t, b == Button::A ? "(X)" : "(C)", {c.x, c.y + 58}, 1.f, hint);
     }
 
     void drawSmallButton(sf::RenderTarget& t, Button b, sf::Vector2f c, const std::string& label) const {
         t.draw(capsule(c, 62, 22, -25, sf::Color(180, 180, 172)));
         t.draw(capsule(c + offset(b), 46, 12, -25, shade(rubber, b)));
         drawLabel(t, label, {c.x, c.y + 22}, 1.f, navy);
+        drawLabel(t, b == Button::Start ? "(ENTREE)" : "(SHIFT)", {c.x, c.y + 32}, 1.f, hint);
     }
 
     void drawSpeaker(sf::RenderTarget& t) const {

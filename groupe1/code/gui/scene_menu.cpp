@@ -25,7 +25,7 @@ private:
 
     void restartBackground() {
         Organism& o = background.getOrganism();
-        o.setTorique(true);
+        o.setToroidal(true);
         o.setSpawnRates(30, 0);
         background.newRandom(24, 27);
     }

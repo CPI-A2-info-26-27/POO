@@ -18,7 +18,7 @@ private:
     int length;
     int width;
     bool withStones;
-    bool torique = false;   // true : les bords se rejoignent (haut/bas, gauche/droite)
+    bool toroidal = false;   // true : les bords se rejoignent (haut/bas, gauche/droite)
     int alivePercent = 10;  // chance (en %) qu'une case soit vivante au départ
     int stonePercent = 11;  // chance (en %) qu'une case soit une pierre (si withStones)
     std::vector<Cell*> grid;
@@ -36,7 +36,7 @@ private:
                     continue;
                 int r = row + dr;
                 int c = col + dc;
-                if (torique) {
+                if (toroidal) {
                     // On "replie" les coordonnées : -1 devient la dernière ligne, length devient 0...
                     r = (r + length) % length;
                     c = (c + width) % width;
@@ -159,8 +159,8 @@ public:
     }
 
     // À appeler avant de créer la grille (init_organism / init_from_file).
-    void setTorique(bool t) {
-        torique = t;
+    void setToroidal(bool t) {
+        toroidal = t;
     }
 
     // Taux d'apparition en pourcentage (0 à 100), utilisés par init_organism().
@@ -169,8 +169,8 @@ public:
         stonePercent = stonePct;
     }
 
-    bool isTorique() const {
-        return torique;
+    bool isToroidal() const {
+        return toroidal;
     }
 
     void setStones(bool s) {
@@ -238,7 +238,7 @@ public:
         return std::find(history.begin(), last, history[step]) != last;
     }
 
-    void tab() const {
+    void print() const {
         for (int row = 0; row < length; ++row) {
             for (int col = 0; col < width; ++col)
                 std::cout << at(row, col)->getState()->symbol();

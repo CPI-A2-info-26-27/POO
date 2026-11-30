@@ -8,7 +8,7 @@
 struct Settings {
     int rows = 40;
     int cols = 44;
-    bool torique = false;
+    bool toroidal = false;
     bool stones = false;
     int alivePercent = 25;
     int stonePercent = 5;
@@ -26,7 +26,7 @@ struct Settings {
     // Transmet les réglages à la partie, juste avant de créer la grille.
     void applyTo(Game& game) const {
         Organism& o = game.getOrganism();
-        o.setTorique(torique);
+        o.setToroidal(toroidal);
         o.setStones(stones);
         o.setSpawnRates(alivePercent, stonePercent);
         game.setMaxSteps(maxSteps);

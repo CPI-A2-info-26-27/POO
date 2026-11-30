@@ -74,7 +74,7 @@ public:
         s.clear(LIGHTEST);
 
         GridView view(o.getLength(), o.getWidth(), 1, 1, Screen::WIDTH - 2, 130);
-        view.drawBackground(s, o.isTorique());
+        view.drawBackground(s, o.isToroidal());
         const std::vector<bool>* before = gen > 0 ? &o.getGrid(gen - 1) : nullptr;
         view.drawGeneration(s, o.getGrid(gen), o.getStones(), before);
 

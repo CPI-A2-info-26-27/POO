@@ -37,7 +37,7 @@ int main(int argc, char* argv[])
 
     for (int gen = 0; gen <= maxGenerations; ++gen) {
         std::cout << "Generation " << o.getStep() << ":\n";
-        o.tab();
+        o.print();
         std::cout << '\n';
 
         if (o.alreadySeen()) {

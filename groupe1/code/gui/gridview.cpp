@@ -22,17 +22,17 @@ public:
     }
 
     // Fond et cadre de la grille.
-    void drawBackground(Screen& s, bool torique) const {
+    void drawBackground(Screen& s, bool toroidal) const {
         s.fillRect(ox, oy, cols * cell, rows * cell, cell >= 3 ? LIGHT : LIGHTEST);
         // Cadre plein pour une grille normale, pointillé si elle est torique
         // (les bords "communiquent").
         for (int x = ox - 1; x <= ox + cols * cell; x++)
-            if (!torique || x % 2 == 0) {
+            if (!toroidal || x % 2 == 0) {
                 s.setPixel(x, oy - 1, DARK);
                 s.setPixel(x, oy + rows * cell, DARK);
             }
         for (int y = oy - 1; y <= oy + rows * cell; y++)
-            if (!torique || y % 2 == 0) {
+            if (!toroidal || y % 2 == 0) {
                 s.setPixel(ox - 1, y, DARK);
                 s.setPixel(ox + cols * cell, y, DARK);
             }

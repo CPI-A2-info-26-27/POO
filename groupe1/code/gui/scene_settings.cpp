@@ -24,7 +24,7 @@ private:
         switch (selected) {
             case 0: settings.rows = clamp(settings.rows + 2 * dir, 10, 132); break;
             case 1: settings.cols = clamp(settings.cols + 2 * dir, 10, 160); break;
-            case 2: settings.torique = !settings.torique; break;
+            case 2: settings.toroidal = !settings.toroidal; break;
             case 3: settings.stones = !settings.stones; break;
             case 4: settings.alivePercent = clamp(settings.alivePercent + 5 * dir, 0, 100); break;
             case 5: settings.stonePercent = clamp(settings.stonePercent + 5 * dir, 0, 100); break;
@@ -49,7 +49,7 @@ private:
         switch (line) {
             case 0: return std::to_string(settings.rows);
             case 1: return std::to_string(settings.cols);
-            case 2: return settings.torique ? "OUI" : "NON";
+            case 2: return settings.toroidal ? "OUI" : "NON";
             case 3: return settings.stones ? "OUI" : "NON";
             case 4: return std::to_string(settings.alivePercent) + "%";
             case 5: return std::to_string(settings.stonePercent) + "%";

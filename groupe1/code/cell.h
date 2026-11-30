@@ -2,7 +2,7 @@
 #define CELL_H
 
 #include <list>
-#include "CellState.h"
+#include "cellstate.h"
 
 class Rules;
 
@@ -15,13 +15,13 @@ private:
 public:
     explicit Cell(const CellState* initial);
 
-    bool isAlive() const { return state->isAlive(); }
-    const CellState* getState() const { return state; }
+    bool isAlive() const;
+    const CellState* getState() const;
 
-    void addNeighbor(Cell* c) { neighbors.push_back(c); }
+    void addNeighbor(Cell* c);
 
     void computeNext(const Rules& rules);
-    void applyNext() { state = nextState; }
+    void applyNext();
 };
 
 #endif

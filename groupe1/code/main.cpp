@@ -1,69 +1,88 @@
+#include <cstdlib>
+#include <ctime>
+#include <filesystem>
 #include <iostream>
-#include <vector>
-#include "cell.h"
-#include "cellstate.h"
-#include "rules.h"
+#include <string>
+#include "game.cpp"
 
-int main()
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
+// Mode console.
+//   ./life                       -> grille aléatoire 50x50, résultats dans aleatoire_out/
+//   ./life planeur.txt           -> grille du fichier, résultats dans planeur_out/
+//   ./life planeur.txt 20        -> pareil, mais 20 générations au maximum
+// Chaque génération est écrite dans <nom>_out/gen_<n>.txt, au même format que l'entrée.
+// Comme l'interface graphique, le mode console passe par Game pour piloter la partie.
+int main(int argc, char* argv[])
 {
-    const int W = 5, H = 5;
-    Rules rules;
+#ifdef _WIN32
+    SetConsoleOutputCP(CP_UTF8);   // la console Windows affiche l'UTF-8 (les émojis)
+#endif
+    std::srand(std::time(nullptr));
 
-    // Build a 5x5 grid, all dead to start.
-    std::vector<std::vector<Cell>> grid;
-    grid.reserve(H);
-    for (int y = 0; y < H; ++y) {
-        std::vector<Cell> row;
-        row.reserve(W);
-        for (int x = 0; x < W; ++x)
-            row.emplace_back(&DEAD_STATE);
-        grid.push_back(std::move(row));
-    }
+    int maxGenerations = 100;
 
-    // Link the 8 neighbors of every cell.
-    for (int y = 0; y < H; ++y)
-        for (int x = 0; x < W; ++x)
-            for (int dy = -1; dy <= 1; ++dy)
-                for (int dx = -1; dx <= 1; ++dx) {
-                    if (dx == 0 && dy == 0) continue;
-                    int ny = y + dy, nx = x + dx;
-                    if (ny < 0 || ny >= H || nx < 0 || nx >= W) continue;
-                    grid[y][x].addNeighbor(&grid[ny][nx]);
-                }
-
-    // A horizontal "blinker": three alive cells in the middle row.
-    grid[2][1] = Cell(&ALIVE_STATE);
-    grid[2][2] = Cell(&ALIVE_STATE);
-    grid[2][3] = Cell(&ALIVE_STATE);
-    // Re-link the replaced cells (assignment above dropped their neighbors).
-    for (int x = 1; x <= 3; ++x)
-        for (int dy = -1; dy <= 1; ++dy)
-            for (int dx = -1; dx <= 1; ++dx) {
-                if (dx == 0 && dy == 0) continue;
-                int ny = 2 + dy, nx = x + dx;
-                if (ny < 0 || ny >= H || nx < 0 || nx >= W) continue;
-                grid[2][x].addNeighbor(&grid[ny][nx]);
-            }
-
-    auto print = [&]() {
-        for (int y = 0; y < H; ++y) {
-            for (int x = 0; x < W; ++x)
-                std::cout << grid[y][x].getState()->symbol();
-            std::cout << '\n';
+    // Deuxième argument facultatif : le nombre maximum de générations.
+    if (argc > 2) {
+        maxGenerations = std::atoi(argv[2]);
+        if (maxGenerations <= 0) {
+            std::cerr << "Le nombre de générations doit être un entier positif.\n";
+            return 1;
         }
-        std::cout << '\n';
-    };
-
-    for (int gen = 0; gen < 3; ++gen) {
-        std::cout << "Generation " << gen << ":\n";
-        print();
-        for (auto& row : grid)
-            for (auto& c : row)
-                c.computeNext(rules);
-        for (auto& row : grid)
-            for (auto& c : row)
-                c.applyNext();
     }
 
+    // Le jeu : il contient la grille (Organism) et les règles (ConwayRules).
+    Game game;
+    game.getOrganism().setStones(true);   // les pierres (2) du fichier sont gardées
+    game.setMaxSteps(maxGenerations);
+
+    // Nom du dossier de sortie : "planeur.txt" donne "planeur_out".
+    std::string baseName = "aleatoire";
+
+    if (argc > 1) {
+        std::string error;
+        if (!game.loadFile(argv[1], error)) {
+            std::cerr << error << '\n';
+            return 1;
+        }
+        baseName = std::filesystem::path(argv[1]).stem().string();
+    } else {
+        game.newRandom(50, 50);
+    }
+
+    // Le dossier est créé à côté du fichier d'entrée (ou ici sans fichier).
+    std::filesystem::path outDir = baseName + "_out";
+    if (argc > 1)
+        outDir = std::filesystem::path(argv[1]).parent_path() / outDir;
+    std::filesystem::create_directories(outDir);
+
+    // Boucle de la partie : on affiche et on sauvegarde la génération actuelle,
+    // puis on demande à Game d'avancer. game.step() renvoie false quand la partie
+    // est finie (grille stable ou nombre maximum de générations atteint).
+    do {
+        const Organism& grid = game.getOrganism();
+        std::cout << "Generation " << game.getGeneration() << ":\n";
+        grid.print();
+        std::cout << '\n';
+
+        // Sauvegarde de cette génération : gen_0.txt, gen_1.txt, ...
+        std::filesystem::path outFile = outDir / ("gen_" + std::to_string(game.getGeneration()) + ".txt");
+        if (!grid.saveToFile(outFile.string())) {
+            std::cerr << "Impossible d'écrire " << outFile.string() << '\n';
+            return 1;
+        }
+    } while (game.step());
+
+    // Pourquoi la partie s'est arrêtée ?
+    if (game.isStable())
+        std::cout << "Cette génération a déjà eu lieu : la grille est figée ou boucle (période "
+                  << game.getPeriod() << ").\n";
+
+    std::cout << "Résultats écrits dans le dossier " << outDir.string() << '\n';
     return 0;
 }

@@ -18,6 +18,9 @@ private:
     int length;
     int width;
     bool withStones;
+    bool toroidal = false;   // true : les bords se rejoignent (haut/bas, gauche/droite)
+    int alivePercent = 10;  // chance (en %) qu'une case soit vivante au départ
+    int stonePercent = 11;  // chance (en %) qu'une case soit une pierre (si withStones)
     std::vector<Cell*> grid;
     const Rules& rules;
     std::vector<std::vector<bool>> history;
@@ -33,7 +36,13 @@ private:
                     continue;
                 int r = row + dr;
                 int c = col + dc;
-                if (r >= 0 && r < length && c >= 0 && c < width)
+                if (toroidal) {
+                    // On "replie" les coordonnées : -1 devient la dernière ligne, length devient 0...
+                    r = (r + length) % length;
+                    c = (c + width) % width;
+                    at(row, col)->addNeighbor(at(r, c));
+                }
+                else if (r >= 0 && r < length && c >= 0 && c < width)
                     at(row, col)->addNeighbor(at(r, c));
             }
     }
@@ -55,11 +64,17 @@ private:
         saveGrid();
     }
 
-public:
     int step;
+
+public:
 
     Organism(const std::string& n, int l, int w, const Rules& r, bool useStones = false)
         : name(n), length(l), width(w), withStones(useStones), rules(r), step(0) {}
+
+    // Organism possède ses cellules (new/delete) : on interdit la copie,
+    // sinon deux Organism supprimeraient les mêmes cellules.
+    Organism(const Organism&) = delete;
+    Organism& operator=(const Organism&) = delete;
 
     ~Organism() {
         for (Cell* c : grid)
@@ -69,14 +84,34 @@ public:
     void init_organism() {
         std::vector<const CellState*> states;
         for (int k = 0; k < length * width; k++) {
-            int roll = std::rand() % 9;
-            if (withStones && roll == 0)
+            if (withStones && std::rand() % 100 < stonePercent)
                 states.push_back(&STONE_STATE);
-            else if (std::rand() % 10 == 0)
+            else if (std::rand() % 100 < alivePercent)
                 states.push_back(&ALIVE_STATE);
             else
                 states.push_back(&DEAD_STATE);
         }
+        buildGrid(states);
+    }
+
+    // Crée une grille aléatoire d'une nouvelle taille.
+    void init_organism(int rows, int cols) {
+        length = rows;
+        width = cols;
+        init_organism();
+    }
+
+    // Crée la grille à partir de valeurs 0 (morte), 1 (vivante), 2 (pierre).
+    // Utilisé par l'éditeur de l'interface : on dessine, puis on lance.
+    void init_from_values(int rows, int cols, const std::vector<int>& values) {
+        std::vector<const CellState*> states;
+        for (int v : values) {
+            if (v == 1)                    states.push_back(&ALIVE_STATE);
+            else if (v == 2 && withStones) states.push_back(&STONE_STATE);
+            else                           states.push_back(&DEAD_STATE);
+        }
+        length = rows;
+        width = cols;
         buildGrid(states);
     }
 
@@ -123,6 +158,42 @@ public:
         return true;
     }
 
+    // À appeler avant de créer la grille (init_organism / init_from_file).
+    void setToroidal(bool t) {
+        toroidal = t;
+    }
+
+    // Taux d'apparition en pourcentage (0 à 100), utilisés par init_organism().
+    void setSpawnRates(int alivePct, int stonePct) {
+        alivePercent = alivePct;
+        stonePercent = stonePct;
+    }
+
+    bool isToroidal() const {
+        return toroidal;
+    }
+
+    void setStones(bool s) {
+        withStones = s;
+    }
+
+    bool hasStones() const {
+        return withStones;
+    }
+
+    // Lecture d'une case, pour l'affichage (l'interface ne modifie jamais la grille).
+    bool isAliveAt(int row, int col) const {
+        return at(row, col)->isAlive();
+    }
+
+    bool isStoneAt(int row, int col) const {
+        return at(row, col)->getState()->isStone();
+    }
+
+    int historySize() const {
+        return (int)history.size();
+    }
+
     int getLength() const {
         return length;
     }
@@ -162,12 +233,35 @@ public:
         return stones;
     }
 
+    // Écrit la grille actuelle dans un fichier, au même format que l'entrée :
+    // "lignes colonnes" sur la première ligne, puis une ligne de 0/1/2 par rangée.
+    // Renvoie false si le fichier n'a pas pu être créé.
+    bool saveToFile(const std::string& path) const {
+        std::ofstream file(path);
+        if (!file)
+            return false;
+
+        file << length << ' ' << width << '\n';
+        for (int row = 0; row < length; ++row) {
+            for (int col = 0; col < width; ++col) {
+                int value = 0;                       // 0 = morte
+                if (isStoneAt(row, col))      value = 2;   // 2 = pierre
+                else if (isAliveAt(row, col)) value = 1;   // 1 = vivante
+                file << value;
+                if (col < width - 1)
+                    file << ' ';
+            }
+            file << '\n';
+        }
+        return true;
+    }
+
     bool alreadySeen() const {
         auto last = history.end() - 1;
         return std::find(history.begin(), last, history[step]) != last;
     }
 
-    void tab() const {
+    void print() const {
         for (int row = 0; row < length; ++row) {
             for (int col = 0; col < width; ++col)
                 std::cout << at(row, col)->getState()->symbol();

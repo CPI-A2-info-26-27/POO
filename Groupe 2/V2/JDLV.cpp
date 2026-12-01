@@ -1,29 +1,24 @@
-#include <iostream>
-#include <fstream>  // to read the grid from a .txt file
-#include <string>
-#include <list>
-#include <cstdlib>
-#include <vector>
 #include <algorithm>
-#include <thread>   // std::this_thread::sleep_for (pause between two steps in the console)
-#include <chrono>
-#include <filesystem> // create the output folder <input>_out
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <string>
+#include <vector>
 
-// States of a cell (polymorphism)
-// Each state knows if it is alive and how it is printed:
-// the code that uses a state never needs an if / else on its type.
-
-struct motifs 
+// Motifs proposés par la page de dessin. Chacun est un motif de w x h cases écrit ligne par ligne (1 = vivante) ;
+// la taille dans le nom est "largeur x hauteur".
+struct motifs
 {
-    std::list<int> round_7x7 = {0,0,1,1,1,0,0,
+    std::vector<int> round_7x7 = {0,0,1,1,1,0,0,
                                0,1,1,1,1,1,0,
                                1,1,1,1,1,1,1,
                                1,1,1,1,1,1,1,
                                1,1,1,1,1,1,1,
                                0,1,1,1,1,1,0,
-                               0,0,1,1,1,0,0}; 
+                               0,0,1,1,1,0,0};
 
-    std::list<int> square_9x9 ={1,1,1,1,1,1,1,1,1,
+    std::vector<int> square_9x9 ={1,1,1,1,1,1,1,1,1,
                                1,1,1,1,1,1,1,1,1,
                                1,1,1,1,1,1,1,1,1,
                                1,1,1,1,1,1,1,1,1,
@@ -31,25 +26,25 @@ struct motifs
                                1,1,1,1,1,1,1,1,1,
                                1,1,1,1,1,1,1,1,1,
                                1,1,1,1,1,1,1,1,1,
-                               1,1,1,1,1,1,1,1,1}; 
+                               1,1,1,1,1,1,1,1,1};
 
-    std::list<int> rectangle_v5x9 ={1,1,1,1,1,
+    std::vector<int> rectangle_v5x9 ={1,1,1,1,1,
                                1,1,1,1,1,
                                1,1,1,1,1,
                                1,1,1,1,1,
                                1,1,1,1,1,
                                1,1,1,1,1,
                                1,1,1,1,1,
-                               1,1,1,1,1,   
-                               1,1,1,1,1}; 
+                               1,1,1,1,1,
+                               1,1,1,1,1};
 
-    std::list<int> rectangle_h9x5 ={1,1,1,1,1,1,1,1,1,
+    std::vector<int> rectangle_h9x5 ={1,1,1,1,1,1,1,1,1,
                                1,1,1,1,1,1,1,1,1,
                                1,1,1,1,1,1,1,1,1,
                                1,1,1,1,1,1,1,1,1,
-                               1,1,1,1,1,1,1,1,1}; 
+                               1,1,1,1,1,1,1,1,1};
 
-    std::list<int> star_9x9={0,0,0,0,1,0,0,0,0,
+    std::vector<int> star_9x9={0,0,0,0,1,0,0,0,0,
                                0,0,0,1,0,1,0,0,0,
                                0,0,1,0,1,0,1,0,0,
                                0,1,0,1,0,1,0,1,0,
@@ -59,33 +54,33 @@ struct motifs
                                0,0,0,1,0,1,0,0,0,
                                0,0,0,0,1,0,0,0,0};
 
-    std::list<int> ship_tr = {0,1,1,
+    std::vector<int> ship_tr = {0,1,1,
                               1,0,1,
                               0,0,1};
 
-    std::list<int> ship_tl = {1,1,0,
+    std::vector<int> ship_tl = {1,1,0,
                               1,0,1,
                               1,0,0};
 
-    std::list<int> ship_br = {0,0,1,
+    std::vector<int> ship_br = {0,0,1,
                               1,0,1,
                               0,1,1};
 
-    std::list<int> ship_bl = {1,0,0,
+    std::vector<int> ship_bl = {1,0,0,
                               1,0,1,
                               1,1,0};
-                              
-    std::list<int> u_3x3 = {1,0,1,
+
+    std::vector<int> u_3x3 = {1,0,1,
                             1,0,1,
                             1,1,1};
-    
-    std::list<int> star_7x5 = {0,0,1,1,1,0,0,
+
+    std::vector<int> star_7x5 = {0,0,1,1,1,0,0,
                                0,1,0,0,0,1,0,
                                1,0,0,0,0,0,1,
                                0,1,0,0,0,1,0,
-                               0,0,1,1,1,0,0}; 
+                               0,0,1,1,1,0,0};
 
-    std::list<int> infinite_1={0,0,1,1,1,0,0,0,1,1,1,0,0,
+    std::vector<int> infinite_1={0,0,1,1,1,0,0,0,1,1,1,0,0,
                                0,0,0,0,0,0,0,0,0,0,0,0,0,
                                1,0,0,0,0,1,0,1,0,0,0,0,1,
                                1,0,0,0,0,1,0,1,0,0,0,0,1,
@@ -99,10 +94,10 @@ struct motifs
                                0,0,0,0,0,0,0,0,0,0,0,0,0,
                                0,0,1,1,1,0,0,0,1,1,1,0,0};
 
-     std::list<int> block_2x2 = {1,1,
-                                1,1};
+    std::vector<int> block_2x2 = {1,1,
+                                 1,1};
 
-    std::list<int> tall_32x156 = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    std::vector<int> tall_32x156 = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,
                                   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,
                                   0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,
                                   0,0,0,0,0,1,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,
@@ -259,7 +254,7 @@ struct motifs
                                   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,
                                   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0};
 
-    std::list<int> ring_47x47 = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    std::vector<int> ring_47x47 = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
                                  0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,
                                  0,0,0,0,0,0,0,0,1,1,1,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,1,1,1,0,0,0,0,0,0,0,0,
                                  0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,1,1,0,0,0,0,0,0,0,0,0,1,1,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -307,7 +302,7 @@ struct motifs
                                  0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,
                                  0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
 
-    std::list<int> ship_2c5_11x19 = {1,1,0,0,1,1,0,0,0,0,0,
+    std::vector<int> ship_2c5_11x19 = {1,1,0,0,1,1,0,0,0,0,0,
                                      0,0,0,0,0,1,1,0,0,0,0,
                                      0,0,1,1,0,1,0,0,0,0,0,
                                      0,0,1,0,0,0,0,0,0,1,0,
@@ -327,7 +322,7 @@ struct motifs
                                      0,0,0,0,0,1,1,0,0,0,0,
                                      1,1,0,0,1,1,0,0,0,0,0};
 
-    std::list<int> ship_c4_13x12 = {0,0,0,0,0,0,0,0,0,0,1,1,1,
+    std::vector<int> ship_c4_13x12 = {0,0,0,0,0,0,0,0,0,0,1,1,1,
                                     0,1,1,0,0,0,0,0,0,0,0,0,1,
                                     1,0,1,1,1,0,0,0,0,0,0,1,0,
                                     0,0,0,0,1,1,0,0,1,1,0,0,0,
@@ -340,7 +335,7 @@ struct motifs
                                     0,0,0,0,0,0,0,0,0,1,1,0,0,
                                     0,0,0,0,0,0,0,0,0,1,1,0,0};
 
-    std::list<int> pinwheel_27x27 = {0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    std::vector<int> pinwheel_27x27 = {0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
                                      0,0,0,0,0,0,0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
                                      0,0,0,0,0,0,1,1,0,0,0,0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,
                                      0,0,0,0,1,1,0,1,0,0,1,1,1,0,0,1,0,0,0,0,0,0,0,0,0,0,0,
@@ -368,54 +363,54 @@ struct motifs
                                      0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,0,0,0,0,0,0,0,
                                      0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0};
 
-    std::list<int> blinker_3x1 = {1,1,1}; 
+    std::vector<int> blinker_3x1 = {1,1,1};
 
-    std::list<int> toad_4x2 = {0,1,1,1,
+    std::vector<int> toad_4x2 = {0,1,1,1,
                                1,1,1,0};
 
-    std::list<int> beacon_4x4 = {1,1,0,0,
+    std::vector<int> beacon_4x4 = {1,1,0,0,
                                  1,1,0,0,
                                  0,0,1,1,
                                  0,0,1,1};
 
-    std::list<int> pentadecathlon_10x3 = {0,0,1,0,0,0,0,1,0,0,
+    std::vector<int> pentadecathlon_10x3 = {0,0,1,0,0,0,0,1,0,0,
                                           1,1,0,1,1,1,1,0,1,1,
                                           0,0,1,0,0,0,0,1,0,0};
 
-    std::list<int> glider_3x3 = {0,1,0,
+    std::vector<int> glider_3x3 = {0,1,0,
                                  0,0,1,
                                  1,1,1};
 
-    std::list<int> lwss_5x4 = {0,1,0,0,1,
+    std::vector<int> lwss_5x4 = {0,1,0,0,1,
                                1,0,0,0,0,
                                1,0,0,0,1,
                                1,1,1,1,0};
 
-    std::list<int> mwss_6x5 = {0,0,0,1,0,0,
+    std::vector<int> mwss_6x5 = {0,0,0,1,0,0,
                                0,1,0,0,0,1,
                                1,0,0,0,0,0,
                                1,0,0,0,0,1,
                                1,1,1,1,1,0};
 
-    std::list<int> hwss_7x5 = {0,0,0,1,1,0,0,
+    std::vector<int> hwss_7x5 = {0,0,0,1,1,0,0,
                                0,1,0,0,0,0,1,
                                1,0,0,0,0,0,0,
                                1,0,0,0,0,0,1,
                                1,1,1,1,1,1,0};
 
-    std::list<int> r_pentomino_3x3 = {0,1,1,
+    std::vector<int> r_pentomino_3x3 = {0,1,1,
                                       1,1,0,
-                                      0,1,0}; 
+                                      0,1,0};
 
-    std::list<int> diehard_8x3 = {0,0,0,0,0,0,1,0,
+    std::vector<int> diehard_8x3 = {0,0,0,0,0,0,1,0,
                                   1,1,0,0,0,0,0,0,
-                                  0,1,0,0,0,1,1,1}; 
+                                  0,1,0,0,0,1,1,1};
 
-    std::list<int> acorn_7x3 = {0,1,0,0,0,0,0,
+    std::vector<int> acorn_7x3 = {0,1,0,0,0,0,0,
                                 0,0,0,1,0,0,0,
                                 1,1,0,0,1,1,1};
 
-    std::list<int> gosper_gun_36x9 = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,
+    std::vector<int> gosper_gun_36x9 = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,
                                       0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,
                                       0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,1,1,
                                       0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,1,1,
@@ -425,28 +420,28 @@ struct motifs
                                       0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
                                       0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
 
-    std::list<int> infinite_5x5 = {1,1,1,0,1,
+    std::vector<int> infinite_5x5 = {1,1,1,0,1,
                                    1,0,0,0,0,
                                    0,0,0,1,1,
                                    0,1,1,0,1,
                                    1,0,1,0,1};
 
-    std::list<int> pond_4x4 = {0,1,1,0,
+    std::vector<int> pond_4x4 = {0,1,1,0,
                                1,0,0,1,
                                1,0,0,1,
                                0,1,1,0};
 
-    std::list<int> barge_4x4 = {0,1,0,0,
+    std::vector<int> barge_4x4 = {0,1,0,0,
                                 1,0,1,0,
                                 0,1,0,1,
                                 0,0,1,0};
 
-    std::list<int> clock_4x4 = {0,0,1,0,
+    std::vector<int> clock_4x4 = {0,0,1,0,
                                 1,0,1,0,
                                 0,1,0,1,
                                 0,1,0,0};
 
-    std::list<int> kok_galaxy_9x9 = {1,1,1,1,1,1,0,1,1,
+    std::vector<int> kok_galaxy_9x9 = {1,1,1,1,1,1,0,1,1,
                                      1,1,1,1,1,1,0,1,1,
                                      0,0,0,0,0,0,0,1,1,
                                      1,1,0,0,0,0,0,1,1,
@@ -456,24 +451,23 @@ struct motifs
                                      1,1,0,1,1,1,1,1,1,
                                      1,1,0,1,1,1,1,1,1};
 
-    std::list<int> thunderbird_3x5 = {1,1,1,
+    std::vector<int> thunderbird_3x5 = {1,1,1,
                                       0,0,0,
                                       0,1,0,
                                       0,1,0,
                                       0,1,0};
-
 };
 
-
+// États d'une cellule (polymorphisme) : chaque état répond à "vivante ?" et "pierre ?",
+// donc le code qui utilise un état n'a jamais besoin d'un if / else sur son type.
 class CellState {
     public :
         virtual ~CellState() = default;
         virtual bool isAlive() const = 0;
         virtual bool isStone() const
         {
-            return false; // only StoneState says true
+            return false; // seul StoneState répond true
         }
-
 };
 
 class AliveState : public CellState {
@@ -482,19 +476,11 @@ class AliveState : public CellState {
         {
             return true;
         }
-        bool isStone() const override
-        {
-            return false;
-        }
 };
 
 class DeadState : public CellState {
     public :
         bool isAlive() const override
-        {
-            return false;
-        }
-        bool isStone() const override
         {
             return false;
         }
@@ -512,21 +498,21 @@ class StoneState : public CellState {
         }
 };
 
-// Only one instance of each state, shared by all the cells (no "new" for each cell)
+// Une seule instance de chaque état, partagée par toutes les cellules (pas de "new" pour chaque cellule)
 const AliveState ALIVE_STATE;
 const DeadState DEAD_STATE;
 const StoneState STONE_STATE;
 
-// Rules (polymorphism)
-// A rule gives the next state of a cell from its current state and its number of alive neighbors.
-// To change the rules of the game, write a new subclass: Cell and Organism do not change.
+// Règles (polymorphisme)
+// Une règle donne l'état suivant d'une cellule à partir de son état actuel et de son nombre de voisines vivantes.
+// Pour changer les règles du jeu, il suffit d'écrire une nouvelle sous-classe : Cell et Organism ne changent pas.
 class Rules {
     public :
         virtual ~Rules() = default;
         virtual const CellState* next(const CellState& current, int aliveCount) const = 0;
 };
 
-// Classic Conway rule
+// Règle classique de Conway
 class ConwayRules : public Rules {
     public :
         const CellState* next(const CellState& current, int aliveCount) const override
@@ -535,52 +521,37 @@ class ConwayRules : public Rules {
             {
                 if (aliveCount == 2 || aliveCount == 3)
                 {
-                    return &ALIVE_STATE; // survives
+                    return &ALIVE_STATE; // survit
                 }
-                return &DEAD_STATE; // dies
+                return &DEAD_STATE; // meurt
             }
-            if (&current == &STONE_STATE) 
+            if (current.isStone())
             {
-                return &STONE_STATE;
+                return &STONE_STATE; // une pierre ne change jamais
             }
             if (aliveCount == 3)
             {
-                return &ALIVE_STATE; // is born
+                return &ALIVE_STATE; // naît
             }
-            return &DEAD_STATE; // stays dead
-            
+            return &DEAD_STATE; // reste morte
         }
 };
 
 class Cell {
     private :
-        bool stone; // true if the cell is a stone, false if it is a cell
-        const CellState* state; // current state (ALIVE_STATE or DEAD_STATE)
-        const CellState* next;  // state on the next step
-        int x, y; // Position of the cell in the grid
-        std::list<Cell*> neighbors; // List of pins of the neighboring cells
+        const CellState* state; // état actuel (ALIVE_STATE, DEAD_STATE ou STONE_STATE)
+        const CellState* next;  // état à l'étape suivante
+        std::vector<Cell*> neighbors;
 
     public :
-        Cell(const CellState* s, int posX, int posY) : state(s), next(s), x(posX), y(posY) {}; // Constructor initializes the cell with a given state
-        bool isAlive()
+        explicit Cell(const CellState* s) : state(s), next(s) {}
+        bool isAlive() const
         {
             return state->isAlive();
         }
-        const CellState* getState()
+        const CellState* getState() const
         {
             return state;
-        }
-        void setAlive()
-        {
-            state = &ALIVE_STATE;
-        }
-        void setDEAD ()
-        {
-            state = &DEAD_STATE;
-        }
-        void setSTONE ()
-        {
-            state = &STONE_STATE;
         }
         void addNeighbor(Cell* c)
         {
@@ -600,49 +571,51 @@ class Cell {
                     aliveCount++;
                 }
             }
-            next = rules.next(*state, aliveCount); // the rule decides, whatever rule it is
-        };
+            next = rules.next(*state, aliveCount); // la règle décide, quelle que soit la règle
+        }
 };
 
 class Organism {
     private :
-        std::string name;
-        int length;
-        int width;
-        int aliveCount;
-        int deadCount;
-        bool withstones; // true if the organism uses stones, false otherwise
-        bool tauric; // true if the organism is tauric, false otherwise
-        bool fromFile; // true if the organism is created from a file, false otherwise
-        bool saving;   // true if every step is written in the folder dirout (see setOutputDir)
-        std::string filepath;
-        std::string dirout; // folder <input>_out: one file per step, same format as the input file
-        Cell** grid; // 2D array of cells represented as a 1D array
-        const Rules& rules; // rules of the game, chosen in main
-        std::vector<std::vector<bool>> save; // List of grid for saving the states of the organism
-        
+        // alreadySeen() compare la nouvelle grille seulement avec les STABILITY_WINDOW dernières grilles.
+        static constexpr int STABILITY_WINDOW = 1000;
+
+        int length;              // nombre de lignes
+        int width;               // nombre de colonnes
+        int step;                // nombre d'étapes calculées jusqu'ici
+        bool withstones;         // true = un "2" dans un fichier / un dessin devient une pierre
+        bool tauric;             // true = les bords sont reliés
+        bool saving;             // true = chaque étape est écrite dans le dossier dirout
+        std::string dirout;      // voir setOutputDir
+        Cell** grid;             // length x width cellules rangées ligne après ligne : la cellule (i, j) est grid[i * width + j]
+        const Rules& rules;
+        std::vector<std::vector<bool>> save; // save[s] = grille de l'étape s (true = vivante)
+
+        // Bords fermés : relie la cellule (i, j) aux voisines qui sont dans la grille.
         void cellsAroundExist(int i, int j)
         {
-            for (int dx = -1; dx <= 1; dx++) {
-                for (int dy = -1; dy <= 1; dy++) {
-                    int neighborX = i + dx;
-                    int neighborY = j + dy;
-                    if (not (dx == 0 && dy == 0))
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    int x = i + dx;
+                    int y = j + dy;
+                    if (!(dx == 0 && dy == 0) && x >= 0 && x < length && y >= 0 && y < width)
                     {
-                        if (neighborX >= 0 && neighborX < length && neighborY >= 0 && neighborY < width) 
-                        {
-                            grid[i * width + j]->addNeighbor(grid[neighborX * width + neighborY]);
-                        }
+                        grid[i * width + j]->addNeighbor(grid[x * width + y]);
                     }
                 }
             }
         }
 
+        // Tore : relie la cellule (i, j) à ses 8 voisines, en repassant de l'autre côté des bords grâce au modulo.
         void defineCellsAround(int i, int j)
         {
-            for (int dx = -1; dx <= 1; dx++) {
-                for (int dy = -1; dy <= 1; dy++) {
-                    if (not (dx == 0 && dy == 0))
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    if (!(dx == 0 && dy == 0))
                     {
                         int x = (i + dx + length) % length;
                         int y = (j + dy + width) % width;
@@ -652,20 +625,17 @@ class Organism {
             }
         }
 
-        // Creates the cells from a list of states (one state per cell, line after line),
-        // then links the neighbors and saves step 0. Used by init_organism and init_from_file.
+        // Crée les cellules à partir d'une liste d'états (un état par cellule, ligne après ligne),
+        // puis relie les voisines et enregistre l'étape 0. Utilisée par toutes les méthodes init_*.
         void buildGrid(const std::vector<const CellState*>& states)
         {
             step = 0;
             grid = new Cell*[length * width];
-            for (int i = 0; i < length; i++)
+            for (int k = 0; k < length * width; k++)
             {
-                for (int j = 0; j < width; j++)
-                {
-                    grid[i * width + j] = new Cell(states[i * width + j], i, j);
-                }
+                grid[k] = new Cell(states[k]);
             }
-            for (int i = 0; i < length; i++) // liaison des voisines
+            for (int i = 0; i < length; i++) // relie chaque cellule à ses voisines
             {
                 for (int j = 0; j < width; j++)
                 {
@@ -679,38 +649,102 @@ class Organism {
                     }
                 }
             }
-            saveGrid(); // Save the initial state of the grid
+            saveGrid();
             if (saving)
             {
                 createSaveDir();
-                resultSave(); // writes step 0 (useful for a random grid: we keep the starting grid)
+                resultSave(); // l'étape 0 aussi : pour une grille aléatoire, on garde ainsi la grille de départ
             }
         }
 
-        public :
-        int step;
-        // useStones: true to put stones in the grid (cells that never change)
-        Organism(std::string n, int l, int w, const Rules& r, bool useStones = false)
-            : name(n), length(l), width(w), aliveCount(0), deadCount(0), withstones(useStones), tauric(false),
-              fromFile(false), saving(false), grid(NULL), rules(r), step(0) {};
+        void saveGrid()
+        {
+            std::vector<bool> alive;
+            for (int k = 0; k < length * width; k++)
+            {
+                alive.push_back(grid[k]->isAlive());
+            }
+            save.push_back(alive);
+        }
 
-        // Call BEFORE init_organism / init_from_file.
-        // true = the edges are linked (a cell on the right border touches the left border, same for top / bottom)
+        // Crée le dossier de sortie (et ses dossiers parents si besoin). En cas d'échec, la sauvegarde est désactivée.
+        void createSaveDir()
+        {
+            std::error_code ec;
+            std::filesystem::create_directories(dirout, ec);
+            if (ec)
+            {
+                std::cerr << "Impossible de créer le dossier de sortie : " << dirout << std::endl;
+                saving = false;
+            }
+        }
+
+        // Écrit l'étape actuelle dans <dirout>/etape_<step>.txt, au même format que le fichier d'entrée :
+        // première ligne "lignes colonnes", puis un chiffre par cellule (0 = morte, 1 = vivante, 2 = pierre).
+        void resultSave()
+        {
+            std::ofstream file(dirout + "/etape_" + std::to_string(step) + ".txt");
+            if (!file)
+            {
+                std::cerr << "Impossible d'écrire l'étape " << step << " dans : " << dirout << std::endl;
+                saving = false;
+                return;
+            }
+            file << length << " " << width << '\n';
+            for (int i = 0; i < length; i++)
+            {
+                for (int j = 0; j < width; j++)
+                {
+                    const CellState* state = grid[i * width + j]->getState();
+                    if (j > 0)
+                    {
+                        file << ' ';
+                    }
+                    if (state->isAlive())
+                    {
+                        file << '1';
+                    }
+                    else if (state->isStone())
+                    {
+                        file << '2';
+                    }
+                    else
+                    {
+                        file << '0';
+                    }
+                }
+                file << '\n';
+            }
+        }
+
+    public :
+        // useStones : true pour mettre des pierres dans la grille (cellules qui ne changent jamais)
+        Organism(int l, int w, const Rules& r, bool useStones = false)
+            : length(l), width(w), step(0), withstones(useStones), tauric(false), saving(false),
+              grid(nullptr), rules(r) {}
+
+        // L'organisme possède ses cellules (pointeurs bruts) : une copie les supprimerait deux fois.
+        Organism(const Organism&) = delete;
+        Organism& operator=(const Organism&) = delete;
+
+        // À appeler AVANT init_organism / init_from_file / init_from_cells.
+        // true = les bords sont reliés (une cellule du bord droit touche le bord gauche, pareil pour le haut / le bas)
         void setTauric(bool t)
         {
             tauric = t;
         }
 
-        // Call BEFORE init_organism / init_from_file.
-        // Every step will be written in this folder (one file per step). Empty path = nothing is saved.
+        // À appeler AVANT init_organism / init_from_file / init_from_cells.
+        // Chaque étape sera écrite dans ce dossier (un fichier par étape). Chemin vide = rien n'est enregistré.
         void setOutputDir(const std::string& path)
         {
             dirout = path;
             saving = !path.empty();
         }
+
         ~Organism()
         {
-            if (grid != NULL)
+            if (grid != nullptr)
             {
                 for (int k = 0; k < length * width; k++)
                 {
@@ -719,16 +753,16 @@ class Organism {
                 delete[] grid;
             }
         }
-        // Random grid. Call only once per Organism.
+
+        // Grille aléatoire. À appeler une seule fois par Organism.
         void init_organism()
         {
             std::vector<const CellState*> states;
             for (int k = 0; k < length * width; k++)
             {
-                int hasard = rand() % 9; // 0 to 8
-                if (withstones && hasard == 0)
+                if (withstones && rand() % 9 == 0)
                 {
-                    states.push_back(&STONE_STATE); // about 1 cell out of 9 is a stone
+                    states.push_back(&STONE_STATE); // environ 1 cellule sur 9 est une pierre
                 }
                 else if (rand() % 2 == 0)
                 {
@@ -742,16 +776,14 @@ class Organism {
             buildGrid(states);
         }
 
-        // Grid read from a .txt file. Call only once per Organism.
-        // File format:
-        //   first line : number of lines and number of columns, e.g. "10 20"
-        //   then one digit per cell: 0 = dead, 1 = alive, 2 = stone (spaces and line breaks are ignored)
-        // If stones are disabled, the "2" are read as dead cells.
-        // Returns false and fills "error" if the file is not valid.
+        // Grille lue dans un fichier .txt. À appeler une seule fois par Organism.
+        // Format du fichier :
+        //   première ligne : nombre de lignes et nombre de colonnes, ex : "10 20"
+        //   puis un chiffre par cellule : 0 = morte, 1 = vivante, 2 = pierre (les espaces et retours à la ligne sont ignorés)
+        // Si les pierres sont désactivées, les "2" sont lus comme des cellules mortes.
+        // Renvoie false et remplit "error" si le fichier n'est pas valide.
         bool init_from_file(const std::string& path, std::string& error)
         {
-            fromFile = true;
-            Organism::filepath = path;
             std::ifstream file(path);
             if (!file)
             {
@@ -767,7 +799,7 @@ class Organism {
             }
             std::vector<const CellState*> states;
             char c;
-            while ((int)states.size() < l * w && file >> c) // ">>" skips spaces and line breaks
+            while ((int)states.size() < l * w && file >> c) // ">>" saute les espaces et les retours à la ligne
             {
                 if (c == '0')
                 {
@@ -799,9 +831,9 @@ class Organism {
             return true;
         }
 
-        // Grid drawn by the user in the graphic interface. Call only once per Organism.
-        // One value per cell, line after line: 0 = dead, 1 = alive, 2 = stone.
-        // If stones are disabled, the "2" are read as dead cells.
+        // Grille dessinée par l'utilisateur dans l'interface graphique. À appeler une seule fois par Organism.
+        // Une valeur par cellule, ligne après ligne : 0 = morte, 1 = vivante, 2 = pierre.
+        // Si les pierres sont désactivées, les "2" sont lus comme des cellules mortes.
         void init_from_cells(const std::vector<int>& cells)
         {
             std::vector<const CellState*> states;
@@ -824,57 +856,6 @@ class Organism {
             buildGrid(states);
         }
 
-        // Creates the output folder (and its parents if needed).
-        bool createSaveDir()
-        {
-            std::error_code ec;
-            std::filesystem::create_directories(dirout, ec);
-            if (ec)
-            {
-                std::cerr << "Impossible de créer le dossier de sortie : " << dirout << std::endl;
-                saving = false;
-                return false;
-            }
-            return true;
-        }
-
-        // Writes the current step in <dirout>/etape_<step>.txt, in the same format as the input file:
-        // first line "lines columns", then one digit per cell (0 = dead, 1 = alive, 2 = stone).
-        bool resultSave()
-        {
-            std::ofstream fichier(dirout + "/etape_" + std::to_string(step) + ".txt");
-            if (!fichier)
-            {
-                return false;
-            }
-            fichier << length << " " << width << '\n';
-            for (int i = 0; i < length; i++)
-            {
-                for (int j = 0; j < width; j++)
-                {
-                    const CellState* state = grid[i * width + j]->getState();
-                    if (j > 0)
-                    {
-                        fichier << ' ';
-                    }
-                    if (state == &ALIVE_STATE)
-                    {
-                        fichier << '1';
-                    }
-                    else if (state == &STONE_STATE)
-                    {
-                        fichier << '2';
-                    }
-                    else
-                    {
-                        fichier << '0';
-                    }
-                }
-                fichier << '\n';
-            }
-            return true;
-        }
-    
         int getLength() const
         {
             return length;
@@ -883,47 +864,37 @@ class Organism {
         {
             return width;
         }
-        void nextstep() 
-        { 
-            step++; // Increment the step count
-            for (int i = 0; i < length; i++) 
+        int getStep() const
+        {
+            return step;
+        }
+
+        // Calcule l'étape suivante en deux passes : d'abord chaque cellule calcule son prochain état à partir de ses
+        // voisines, puis chaque cellule l'applique (sinon une cellule verrait des voisines déjà mises à jour).
+        void nextstep()
+        {
+            step++;
+            for (int k = 0; k < length * width; k++)
             {
-                for (int j = 0; j < width; j++) 
-                {
-                    grid[i * width + j]->statesAround(rules); // calcul of the new states
-                }
+                grid[k]->statesAround(rules);
             }
-            for (int i = 0; i < length; i++) // 2nd loop to apply the new states and check for stability
+            for (int k = 0; k < length * width; k++)
             {
-                for (int j = 0; j < width; j++) 
-                {
-                    grid[i * width + j]->applyNext();
-                }
+                grid[k]->applyNext();
             }
-            saveGrid(); // Save the current state of the grid
+            saveGrid();
             if (saving)
             {
                 resultSave();
             }
-        } 
-        int getStep() const 
-        { 
-            return step; 
         }
-        void saveGrid()
-        {
-            std::vector<bool> copie;
-            for (int k = 0; k < length * width; k++)
-            {
-                copie.push_back(grid[k]->isAlive());
-            }
-            save.push_back(copie);
-        }
-        const std::vector<bool>& getGrid(int s) const // saved grid of step s (true = alive)
+
+        const std::vector<bool>& getGrid(int s) const // grille enregistrée de l'étape s (true = vivante)
         {
             return save[s];
         }
-        std::vector<bool> getStones() const // true where the cell is a stone (stones never change)
+
+        std::vector<bool> getStones() const // true là où la cellule est une pierre (les pierres ne changent jamais)
         {
             std::vector<bool> stones;
             for (int k = 0; k < length * width; k++)
@@ -932,35 +903,29 @@ class Organism {
             }
             return stones;
         }
-        bool alreadySeen()
+
+        // true si la grille actuelle est égale à l'une des précédentes : l'organisme tourne alors en boucle pour toujours.
+        bool alreadySeen() const
         {
-            if (save.size()< 1000)
-            {
-                return std::find(save.begin(), save.end() - 1, save[step]) != save.end() - 1;
-            }
-            return std::find(save.end() - 1000, save.end() - 1, save[step]) != save.end() - 1;;
+            auto current = save.end() - 1;
+            auto first = save.size() < (size_t)STABILITY_WINDOW ? save.begin() : save.end() - STABILITY_WINDOW;
+            return std::find(first, current, *current) != current;
         }
 };
 
-// Runs the simulation in the terminal until a state already seen comes back,
-// or until maxSteps steps have been done.
-// delayMs  = pause between two steps (in milliseconds), 0 = no pause at all.
-// maxSteps = maximum number of steps, 0 = no limit (runs until the organism is stable).
-// Used by the main below and by the graphic interface when "Console" mode is chosen (without pause).
-void runConsoleSimulation(Organism& o, int delayMs = 0, int maxSteps = 0)
+// Lance la simulation dans le terminal (sans pause) jusqu'à ce qu'un état déjà vu revienne,
+// ou jusqu'à ce que maxSteps étapes aient été faites (0 = pas de limite). Chaque étape est écrite dans le dossier de sortie.
+// Utilisée par l'interface graphique quand le mode "Console" est choisi.
+void runConsoleSimulation(Organism& o, int maxSteps = 0)
 {
-    const std::string CLEAR_SCREEN = "\033[2J\033[H"; // erases the terminal and goes back to the top
+    const std::string CLEAR_SCREEN = "\033[2J\033[H"; // efface le terminal et revient en haut
     std::cout << CLEAR_SCREEN << "Etape 0\n";
-    while (o.getStep() < 2 || o.alreadySeen() == false)
+    while (!o.alreadySeen())
     {
         if (maxSteps > 0 && o.getStep() >= maxSteps)
         {
             std::cout << "Limite de " << maxSteps << " étapes atteinte, fin de la simulation." << std::endl;
             return;
-        }
-        if (delayMs > 0)
-        {
-            std::this_thread::sleep_for(std::chrono::milliseconds(delayMs));
         }
         o.nextstep();
         std::cout << CLEAR_SCREEN << "Etape " << o.getStep() << "\n";

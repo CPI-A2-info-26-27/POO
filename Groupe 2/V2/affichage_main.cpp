@@ -1,23 +1,6 @@
-// Graphic interface for the Game of Life (SFML 2.x), object-oriented version.
-//
-// The file is organised from the smallest pieces to the biggest:
-//   1. Theme + drawing helpers : colors, rounded rectangles, text
-//   2. Widgets                 : Button, InputBox -> TextBox / NumberBox
-//   3. Settings                : every choice of the user, in one plain struct
-//   4. Page                    : abstract class, one subclass per screen
-//                                ModePage -> SettingsPage -> SimulationPage
-//   5. App                     : owns the window, the settings, the organism and the current page
-//   6. main()
-//
-// The window takes the size of the screen. The button in the top right corner switches to full screen
-// (Escape leaves full screen). Since the size of the window can change, nothing has a fixed position:
-// every frame, each page places its widgets with layout(width, height).
-//
-// The game logic (Cell, Organism, Rules...) comes from JDLV.cpp.
-//
-// Install SFML (once):  sudo apt install libsfml-dev
-// Compile:              g++ -std=c++17 -Wall affichage_main.cpp -o jeu_de_la_vie_gui -lsfml-graphics -lsfml-window -lsfml-system
-// Run:                  ./jeu_de_la_vie_gui
+// Interface graphique du jeu de la vie avec SFML
+// La logique du jeu est dans JDLV.cpp
+// Compilation : g++ -std=c++17 affichage_main.cpp -o jeu_de_la_vie_gui -lsfml-graphics -lsfml-window -lsfml-system
 
 #include "JDLV.cpp"
 
@@ -25,42 +8,38 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <ctime>
 #include <functional>
 #include <memory>
 #include <string>
 #include <vector>
 
 
-// Theme + drawing helpers
-
-
-// Dark theme: dark blue-grey background, indigo for the selected elements,
-// green for living cells and amber for stones.
+// Couleurs
 namespace Theme {
-    const sf::Color Background(15, 23, 42);
-    const sf::Color Surface(30, 41, 59);      // buttons, text boxes, dead cells
-    const sf::Color SurfaceHover(51, 65, 85);
-    const sf::Color Border(71, 85, 105);
-    const sf::Color Text(241, 245, 249);
-    const sf::Color SubText(148, 163, 184);
-    const sf::Color Accent(99, 102, 241);
-    const sf::Color Error(248, 113, 113);
-    const sf::Color Alive(52, 211, 153);
-    const sf::Color Dead(30, 41, 59);
-    const sf::Color Stone(245, 158, 11);
+    const sf::Color Background(25, 25, 35);
+    const sf::Color Surface(45, 45, 60);
+    const sf::Color SurfaceHover(65, 65, 85);
+    const sf::Color Border(90, 90, 110);
+    const sf::Color Text(235, 235, 235);
+    const sf::Color SubText(160, 160, 175);
+    const sf::Color Accent(60, 120, 200);
+    const sf::Color Error(220, 70, 70);
+    const sf::Color Alive(90, 200, 90);
+    const sf::Color Dead(45, 45, 60);
+    const sf::Color Stone(200, 140, 40);
 }
 
-// Rectangle with rounded corners (SFML does not have one).
-// It is a polygon: a quarter of a circle in each corner.
+// Rectangle avec les coins arrondis (un quart de cercle dans chaque coin)
 sf::ConvexShape roundedRect(sf::FloatRect box, float radius)
 {
     const int pointsPerCorner = 8;
     const float PI = 3.14159265f;
     sf::Vector2f centers[4] = {
-        {box.left + box.width - radius, box.top + radius},              // top right
-        {box.left + box.width - radius, box.top + box.height - radius}, // bottom right
-        {box.left + radius,             box.top + box.height - radius}, // bottom left
-        {box.left + radius,             box.top + radius}               // top left
+        {box.left + box.width - radius, box.top + radius},              // haut droite
+        {box.left + box.width - radius, box.top + box.height - radius}, // bas droite
+        {box.left + radius,             box.top + box.height - radius}, // bas gauche
+        {box.left + radius,             box.top + radius}               // haut gauche
     };
     sf::ConvexShape shape(pointsPerCorner * 4);
     int index = 0;
@@ -77,8 +56,7 @@ sf::ConvexShape roundedRect(sf::FloatRect box, float radius)
     return shape;
 }
 
-// Writes a text at (x, y). If centered is true, (x, y) is the center of the text.
-// fromUtf8 is needed so that accents (é, è...) are displayed correctly.
+// Affiche un texte en (x, y), centré ou non
 void drawText(sf::RenderWindow& window, const sf::Font& font, const std::string& str,
               float x, float y, unsigned size, sf::Color color, bool centered = false)
 {
@@ -89,14 +67,13 @@ void drawText(sf::RenderWindow& window, const sf::Font& font, const std::string&
         sf::FloatRect bounds = text.getLocalBounds();
         text.setOrigin(bounds.left + bounds.width / 2.f, bounds.top + bounds.height / 2.f);
     }
-    text.setPosition(std::round(x), std::round(y)); // whole pixels = sharper text
+    text.setPosition(std::round(x), std::round(y));
     window.draw(text);
 }
 
-// Where a grid of rows x cols cells is drawn: as big as possible inside an area, and centered.
-// Used by the simulation page and by the drawing page.
+// Position et taille de la grille à l'écran (utilisé pour la simulation et le dessin)
 struct GridView {
-    float x0 = 0, y0 = 0, cell = 1; // top left corner and size of one cell (in pixels)
+    float x0 = 0, y0 = 0, cell = 1; // coin en haut à gauche et taille d'une cellule (en pixels)
     int rows = 1, cols = 1;
 
     static GridView fit(sf::FloatRect area, int rows, int cols)
@@ -110,7 +87,7 @@ struct GridView {
         return g;
     }
 
-    // Which cell is under the pixel (px, py)? false if the pixel is outside the grid.
+    // Renvoie la cellule sous le pixel (px, py), false si on est hors de la grille
     bool cellAt(float px, float py, int& i, int& j) const
     {
         if (px < x0 || py < y0)
@@ -123,16 +100,16 @@ struct GridView {
     }
 };
 
-// Draws every cell of the grid; colorOf(k) gives the color of cell k (k = i * cols + j).
+// Dessine les cellules, colorOf(k) donne la couleur de la cellule k
 void drawCells(sf::RenderWindow& window, const GridView& g, bool tauric, const std::function<sf::Color(int)>& colorOf)
 {
-    float gap = g.cell > 6.f ? 1.f : 0.f; // thin line between cells if they are big enough
+    float gap = g.cell > 6.f ? 1.f : 0.f;
 
     sf::RectangleShape background({g.cell * g.cols, g.cell * g.rows});
     background.setPosition(g.x0, g.y0);
     background.setFillColor(Theme::Background);
     background.setOutlineThickness(2.f);
-    background.setOutlineColor(tauric ? Theme::Accent : Theme::Border); // indigo frame = torique
+    background.setOutlineColor(tauric ? Theme::Accent : Theme::Border); // cadre bleu si torique
     window.draw(background);
 
     sf::RectangleShape shape({g.cell - gap, g.cell - gap});
@@ -151,11 +128,7 @@ void drawCells(sf::RenderWindow& window, const GridView& g, bool tauric, const s
 // Widgets
 
 
-// A clickable rectangle with a label.
-// What it does when clicked is given in the constructor (onClick),
-// so we need only ONE Button class for all the buttons of the program.
-// isSelected (optional) says if the button must be drawn highlighted (e.g. the chosen option).
-// The position is given later with setBox (by the layout of the page).
+// Bouton : onClick est appelé au clic, isSelected dit si le bouton est en surbrillance
 class Button {
     public :
         Button(std::string l, std::function<void()> click, std::function<bool()> selected = nullptr)
@@ -205,15 +178,13 @@ class Button {
         }
 
     private :
-        sf::FloatRect box; // position (left, top) and size (width, height)
+        sf::FloatRect box;
         std::string label;
         std::function<void()> onClick;
         std::function<bool()> isSelected;
 };
 
-// A box where the user can type text.
-// Abstract: the subclasses decide which characters are accepted
-// and where the typed text is stored.
+// Zone de saisie (classe abstraite)
 class InputBox {
     public :
         InputBox(std::string l, std::string initial)
@@ -229,23 +200,23 @@ class InputBox {
         {
             if (event.type == sf::Event::MouseButtonPressed)
             {
-                focused = box.contains(event.mouseButton.x, event.mouseButton.y); // click inside = focus
+                focused = box.contains(event.mouseButton.x, event.mouseButton.y);
             }
             else if (focused && event.type == sf::Event::TextEntered)
             {
                 sf::Uint32 c = event.text.unicode;
-                if (c == 8) // Backspace
+                if (c == 8) // Retour arrière
                 {
                     if (!text.empty())
                     {
                         text.pop_back();
                     }
                 }
-                else if (c == 13) // Enter
+                else if (c == 13) // Entrée
                 {
                     focused = false;
                 }
-                else if (c >= 32 && c < 128 && accepts((char)c)) // printable ASCII only
+                else if (c >= 32 && c < 128 && accepts((char)c))
                 {
                     text += (char)c;
                 }
@@ -263,13 +234,13 @@ class InputBox {
             shape.setOutlineColor(focused ? Theme::Accent : Theme::Border);
             window.draw(shape);
 
-            std::string shown = focused ? text + "|" : text; // "|" = cursor
+            std::string shown = focused ? text + "|" : text;
             drawText(window, font, shown, box.left + 16.f, box.top + box.height / 2.f - 14.f, 20, Theme::Text);
         }
 
     protected :
-        virtual bool accepts(char c) const = 0; // may this character be typed?
-        virtual void apply() = 0;               // copies the text into the setting it edits
+        virtual bool accepts(char c) const = 0;
+        virtual void apply() = 0;
         std::string text;
 
     private :
@@ -278,8 +249,7 @@ class InputBox {
         bool focused;
 };
 
-// Free text (used for the paths of the files).
-// It keeps a REFERENCE to the string it edits: typing in the box changes the setting directly.
+// Zone de texte (chemins de fichiers), modifie directement la chaîne target
 class TextBox : public InputBox {
     public :
         TextBox(std::string l, std::string& t)
@@ -299,7 +269,7 @@ class TextBox : public InputBox {
         std::string& target;
 };
 
-// Digits only (used for the number of lines / columns, of steps, and the delay).
+// Zone de saisie pour les nombres
 class NumberBox : public InputBox {
     public :
         NumberBox(std::string l, int& t, int digits = 4)
@@ -321,27 +291,27 @@ class NumberBox : public InputBox {
 };
 
 
-// Settings
+// Réglages
 
 
-// Every choice of the user. The pages read and write it, the widgets edit it.
+// Tous les choix de l'utilisateur. Les pages les lisent et les écrivent, les widgets les modifient.
 struct Settings {
-    bool graphicMode = true;                 // false = the simulation runs in the terminal, without pause
-    bool fromFile = false;                   // false = random grid
-    bool drawGrid = false;                   // true = the user draws the grid himself (DrawPage)
-    std::string inputPath = "exemple.txt";   // grid to read (only if fromFile)
-    std::string outputPath = "resultat_out"; // console + random grid only: folder where every step is written
-    int length = 50;                         // number of lines
-    int width = 50;                          // number of columns
-    bool tauric = false;                     // true = the edges are linked
+    bool graphicMode = true;                 // false = la simulation tourne dans le terminal, sans pause
+    bool fromFile = false;                   // false = grille aléatoire
+    bool drawGrid = false;                   // true = l'utilisateur dessine la grille à la main (DrawPage)
+    std::string inputPath = "exemple.txt";   // grille à lire (seulement si fromFile)
+    std::string outputPath = "resultat_out"; // console + grille aléatoire seulement : dossier où chaque étape est écrite
+    int length = 50;                         // nombre de lignes
+    int width = 50;                          // nombre de colonnes
+    bool tauric = false;                     // true = les bords sont reliés
     bool stones = false;
-    bool limitSteps = false;                 // true = stop after maxSteps steps
+    bool limitSteps = false;                 // true = arrêt après maxSteps étapes
     int maxSteps = 100;
-    int delayMs = 50;                       // pause between two steps (graphic mode only)
+    int delayMs = 50;                        // pause entre deux étapes (mode graphique seulement)
 
-    // Folder where the steps are saved (one file per step): never in graphic mode.
-    // Console + random grid: the folder chosen by the user. Console + file: "<file name without .txt>_out",
-    // next to the input file (e.g. Exemple1.txt -> Exemple1_out/).
+    // Dossier où les étapes sont enregistrées (un fichier par étape) : jamais en mode graphique.
+    // Console + grille aléatoire : le dossier choisi par l'utilisateur. Console + fichier : "<nom du fichier sans .txt>_out",
+    // à côté du fichier d'entrée (ex : Exemple1.txt -> Exemple1_out/).
     std::string savePath() const
     {
         if (graphicMode)
@@ -361,19 +331,19 @@ struct Settings {
 enum class PageId { Mode, Settings, Draw, Simulation };
 
 
-// Page (abstract)
+// Page (abstraite)
 
 
-class App; // defined below; the pages only keep a reference to it
+class App; // définie plus bas ; les pages gardent seulement une référence vers elle
 
-// One screen of the program. Each subclass has its own widgets and logic.
+// Un écran du programme. Chaque sous-classe a ses propres widgets et sa propre logique.
 class Page {
     public :
         explicit Page(App& a) : app(a) {}
         virtual ~Page() = default;
-        virtual void layout(float width, float height) = 0; // places the widgets (called every frame)
+        virtual void layout(float width, float height) = 0; // place les widgets (appelée à chaque image)
         virtual void handleEvent(const sf::Event& event) = 0;
-        virtual void update() {} // called every frame (only the simulation needs it)
+        virtual void update() {} // appelée à chaque image (seule la simulation en a besoin)
         virtual void draw(sf::RenderWindow& window, const sf::Font& font) = 0;
 
     protected :
@@ -396,51 +366,31 @@ class App {
         bool loadFont();
         void run();
 
-        // The page is changed at the START of the next frame, not right now:
-        // goTo is called from a button that belongs to the current page,
-        // so destroying that page immediately would destroy the button while it is running.
+        // La page est changée au DÉBUT de l'image suivante, pas tout de suite :
+        // goTo est appelée depuis un bouton qui appartient à la page actuelle,
+        // donc détruire cette page tout de suite détruirait le bouton pendant qu'il s'exécute.
         void goTo(PageId id)
         {
             nextPage = id;
             pageChangeRequested = true;
         }
 
-        // Console mode: close the window, main() then runs the game in the terminal.
+        // Mode console : ferme la fenêtre, puis main() lance le jeu dans le terminal.
         void quitToConsole()
         {
             consoleRequested = true;
             window.close();
         }
 
-        // Program launched with a file in parameter: the simulation starts at once (no menu).
-        // Returns false and fills "error" if the file is not valid.
-        bool startFromFile(const std::string& path, bool tauric, std::string& error)
-        {
-            settings.graphicMode = true;
-            settings.fromFile = true;
-            settings.inputPath = path;
-            settings.tauric = tauric;
-            settings.stones = true; // a "2" written in the file is a stone
-            organism = std::make_unique<Organism>("gui", settings.length, settings.width, rules, settings.stones);
-            organism->setTauric(tauric);
-            if (!organism->init_from_file(path, error))
-            {
-                organism.reset();
-                return false;
-            }
-            goTo(PageId::Simulation);
-            return true;
-        }
-
-        // Shared state, used by the pages.
+        // État partagé, utilisé par les pages.
         Settings settings;
-        ConwayRules rules;                   // must be declared BEFORE organism (organism uses it)
-        std::unique_ptr<Organism> organism;  // created by SettingsPage when "Démarrer" is clicked
+        ConwayRules rules;                   // doit être déclaré AVANT organism (organism l'utilise)
+        std::unique_ptr<Organism> organism;  // créé par SettingsPage ("Démarrer") ou DrawPage ("Lancer")
         bool consoleRequested = false;
 
     private :
-        void createWindow(); // (re)creates the window, in full screen or not
-        void switchPage();   // defined after the pages, because it creates them
+        void createWindow(); // (re)crée la fenêtre, en plein écran ou non
+        void switchPage();   // définie après les pages, car elle les crée
 
         sf::RenderWindow window;
         sf::Font font;
@@ -448,21 +398,21 @@ class App {
         PageId nextPage = PageId::Mode;
         bool pageChangeRequested = false;
 
-        Button fullscreenButton; // top right corner, on every page
+        Button fullscreenButton; // coin en haut à droite, sur chaque page
         bool fullscreen = false;
-        bool toggleFullscreenRequested = false; // same idea as goTo: done at the start of the next frame
+        bool toggleFullscreenRequested = false; // même idée que goTo : fait au début de l'image suivante
 };
 
-// Sizes shared by the pages
+// Tailles partagées par les pages
 namespace Layout {
-    const float COLUMN_W = 700.f; // width of the settings column
-    const float HALF_W = 340.f;   // width of a button when there are two per line
-    const float ROW_H = 54.f;     // height of a button / text box
-    const float BOTTOM_H = 64.f;  // height of the big buttons at the bottom
+    const float COLUMN_W = 700.f; // largeur de la colonne des réglages
+    const float HALF_W = 340.f;   // largeur d'un bouton quand il y en a deux par ligne
+    const float ROW_H = 54.f;     // hauteur d'un bouton / d'une zone de texte
+    const float BOTTOM_H = 64.f;  // hauteur des grands boutons du bas
 }
 
 
-// Page 1: choose Console or Graphique
+// Page 1 : choisir Console ou Graphique
 
 class ModePage : public Page {
     public :
@@ -506,9 +456,9 @@ class ModePage : public Page {
 };
 
 
-// Page 2: settings
-// Some lines are shown only in some cases (e.g. the output file: console + random grid only),
-// so layout() stacks only the visible lines, one under the other.
+// Page 2 : réglages
+// Certaines lignes ne sont affichées que dans certains cas (ex : le dossier de sortie, en console + grille aléatoire seulement),
+// donc layout() empile seulement les lignes visibles, l'une sous l'autre.
 
 class SettingsPage : public Page {
     public :
@@ -531,7 +481,7 @@ class SettingsPage : public Page {
               stepsBox("Nombre d'étapes", a.settings.maxSteps, 6),
               delayBox("Délai entre deux étapes (ms)", a.settings.delayMs),
               back("Retour", [this] { app.goTo(PageId::Mode); }),
-              start("Démarrer", [this] { startGame(); }, [] { return true; }) {}
+              start("Démarrer", [this] { startGame(); }, [] { return true; }) {} // toujours en surbrillance : action principale
 
         void layout(float width, float height) override
         {
@@ -541,25 +491,25 @@ class SettingsPage : public Page {
             float right = left + Layout::COLUMN_W - Layout::HALF_W;
             labels.clear();
 
-            // Visible lines
+            // Lignes visibles
             bool showOutput = !s.graphicMode && !s.fromFile;
             bool showSaveNote = !s.graphicMode && s.fromFile;
             int lines = 5 + (showOutput || showSaveNote ? 1 : 0) + (s.limitSteps ? 1 : 0) + (s.graphicMode ? 1 : 0);
 
-            // Space between two lines: as much as possible, but not more than 105 pixels
+            // Espace entre deux lignes : le plus grand possible, mais pas plus de 105 pixels
             float top = 130;
             float bottom = height - 130;
             float lineH = std::min(105.f, (bottom - top) / lines);
-            float y = top; // top of the current line (its label); the control is 28 pixels below
+            float y = top; // haut de la ligne actuelle (son titre) ; le contrôle est 28 pixels plus bas
 
             labels.push_back({"Grille de départ", y});
-            float thirdW = (Layout::COLUMN_W - 2 * 20.f) / 3; // three buttons on this line
+            float thirdW = (Layout::COLUMN_W - 2 * 20.f) / 3; // trois boutons sur cette ligne
             randomButton.setBox({left, y + 28, thirdW, Layout::ROW_H});
             fileButton.setBox({left + thirdW + 20.f, y + 28, thirdW, Layout::ROW_H});
             drawButton.setBox({left + 2 * (thirdW + 20.f), y + 28, thirdW, Layout::ROW_H});
             y += lineH;
 
-            lengthBox.setBox({left, y + 28, Layout::HALF_W, Layout::ROW_H}); // InputBox draws its own label
+            lengthBox.setBox({left, y + 28, Layout::HALF_W, Layout::ROW_H}); // InputBox dessine son propre titre
             widthBox.setBox({right, y + 28, Layout::HALF_W, Layout::ROW_H});
             inputBox.setBox({left, y + 28, Layout::COLUMN_W, Layout::ROW_H});
             y += lineH;
@@ -636,7 +586,7 @@ class SettingsPage : public Page {
             {
                 stepsBox.handleEvent(event);
             }
-            if (s.graphicMode) // no timer in console mode
+            if (s.graphicMode) // pas de minuteur en mode console
             {
                 delayBox.handleEvent(event);
             }
@@ -695,7 +645,7 @@ class SettingsPage : public Page {
         }
 
     private :
-        // Checks the settings, creates the organism, then goes to the simulation (or the console).
+        // Vérifie les réglages, crée l'organisme, puis passe à la simulation (ou à la console).
         void startGame()
         {
             const Settings& s = app.settings;
@@ -711,13 +661,13 @@ class SettingsPage : public Page {
             }
             if (s.drawGrid)
             {
-                app.goTo(PageId::Draw); // the organism is created by DrawPage, once the drawing is done
+                app.goTo(PageId::Draw); // l'organisme est créé par DrawPage, une fois le dessin terminé
                 return;
             }
 
-            app.organism = std::make_unique<Organism>("gui", s.length, s.width, app.rules, s.stones);
-            app.organism->setTauric(s.tauric);         // must be set BEFORE the grid is built
-            app.organism->setOutputDir(s.savePath()); // same ("" in graphic mode = no save)
+            app.organism = std::make_unique<Organism>(s.length, s.width, app.rules, s.stones);
+            app.organism->setTauric(s.tauric);        // à régler AVANT la construction de la grille
+            app.organism->setOutputDir(s.savePath()); // pareil ("" en mode graphique = pas de sauvegarde)
             if (s.fromFile)
             {
                 std::string message;
@@ -767,15 +717,15 @@ class SettingsPage : public Page {
         Button back;
         Button start;
 
-        std::vector<std::pair<std::string, float>> labels; // titles of the lines: (text, y), filled by layout
+        std::vector<std::pair<std::string, float>> labels; // titres des lignes : (texte, y), remplis par layout
         float centerX = 0, labelX = 0, errorY = 0;
-        std::string error; // shown in red when the settings are not valid
+        std::string error; // affichée en rouge quand les réglages ne sont pas valides
 };
 
-// Draw page : the user draws the starting grid ("Dessiner" in the settings)
-// On the right: one button per tool (single cell, eraser, stone, and the shapes of "motifs").
-// Click a tool, then click on the grid: the shape is placed centered on the clicked cell.
-// Single-cell tools can also be dragged to paint. Right click = erase a cell.
+// Page de dessin : l'utilisateur dessine la grille de départ ("Dessiner" dans les réglages)
+// À droite : un bouton par outil (cellule seule, gomme, pierre, et les formes de "motifs").
+// Cliquez sur un outil, puis sur la grille : la forme est placée centrée sur la cellule cliquée.
+// Les outils d'une seule case peuvent aussi être glissés pour peindre. Clic droit = effacer une cellule.
 
 class DrawPage : public Page {
     public :
@@ -830,7 +780,7 @@ class DrawPage : public Page {
             addShape("Galaxie de Kok", 9, 9, m.kok_galaxy_9x9);
             addShape("Oiseau-tonnerre", 3, 5, m.thunderbird_3x5);
 
-            toolButtons.reserve(tools.size()); // no reallocation: the buttons keep their address
+            toolButtons.reserve(tools.size()); // pas de réallocation : les boutons gardent leur adresse
             for (int t = 0; t < (int)tools.size(); t++)
             {
                 toolButtons.emplace_back(tools[t].label, [this, t] { selected = t; }, [this, t] { return selected == t; });
@@ -839,13 +789,13 @@ class DrawPage : public Page {
 
         void layout(float width, float height) override
         {
-            // Tool buttons: as many rows as fit above the bottom buttons, then as many columns as needed.
-            // If that needs more than MAX_COLS columns, the buttons get shorter so that everything fits.
+            // Boutons des outils : autant de lignes que possible au-dessus des boutons du bas, puis autant de colonnes que nécessaire.
+            // S'il faut plus de MAX_COLS colonnes, les boutons deviennent moins hauts pour que tout rentre.
             const float BTN_W = 200.f, GAP = 12.f, TOP = 115.f;
             const int MAX_COLS = 4;
             float btnH = 60.f;
             int n = (int)toolButtons.size();
-            float available = height - 110.f - TOP; // space between the panel title and the bottom buttons
+            float available = height - 110.f - TOP; // espace entre le titre du panneau et les boutons du bas
             int rows = std::max(1, (int)((available + GAP) / (btnH + GAP)));
             int cols = (n + rows - 1) / rows;
             if (cols > MAX_COLS)
@@ -856,10 +806,10 @@ class DrawPage : public Page {
             }
             float panelW = cols * BTN_W + (cols - 1) * GAP;
             float panelX = width - 40.f - panelW;
-            gridArea = {40.f, 80.f, panelX - 40.f - 40.f, height - 190.f};
+            sf::FloatRect gridArea(40.f, 80.f, panelX - 40.f - 40.f, height - 190.f);
             centerX = gridArea.left + gridArea.width / 2;
             panelTitle = {panelX, 80.f};
-            for (int t = 0; t < n; t++) // filled column by column
+            for (int t = 0; t < n; t++) // remplis colonne par colonne
             {
                 float x = panelX + (t / rows) * (BTN_W + GAP);
                 float y = TOP + (t % rows) * (btnH + GAP);
@@ -889,7 +839,7 @@ class DrawPage : public Page {
                 if (event.mouseButton.button == sf::Mouse::Left)
                 {
                     stamp(tools[selected], i, j);
-                    painting = tools[selected].w == 1 && tools[selected].h == 1; // single cell: keep painting while dragging
+                    painting = tools[selected].w == 1 && tools[selected].h == 1; // case seule : on continue de peindre en glissant
                 }
                 else if (event.mouseButton.button == sf::Mouse::Right)
                 {
@@ -942,7 +892,7 @@ class DrawPage : public Page {
         }
 
     private :
-        // A tool: a pattern of w x h values (1 = part of the shape), and the value it writes (0, 1 or 2).
+        // Un outil : un motif de w x h valeurs (1 = fait partie de la forme), et la valeur qu'il écrit (0, 1 ou 2).
         struct Tool {
             std::string label;
             int w, h;
@@ -950,10 +900,9 @@ class DrawPage : public Page {
             int value;
         };
 
-        void addShape(const std::string& label, int w, int h, const std::list<int>& shape)
+        void addShape(const std::string& label, int w, int h, const std::vector<int>& pattern)
         {
-            std::vector<int> pattern(shape.begin(), shape.end());
-            if ((int)pattern.size() != w * h) // wrong size in "motifs": the shape is ignored
+            if ((int)pattern.size() != w * h) // mauvaise taille dans "motifs" : la forme est ignorée
             {
                 std::cerr << "Motif " << label << " ignoré : " << pattern.size() << " cases au lieu de " << w * h << std::endl;
                 return;
@@ -961,8 +910,8 @@ class DrawPage : public Page {
             tools.push_back({label, w, h, pattern, 1});
         }
 
-        // Cell (i, j) of the grid covered by the cell (r, c) of a shape centered on (ci, cj).
-        // Torique grid: wraps around the edges. Closed edges: false if it falls outside.
+        // Case (i, j) de la grille couverte par la case (r, c) d'une forme centrée sur (ci, cj).
+        // Grille torique : on repasse de l'autre côté des bords. Bords fermés : false si la case tombe dehors.
         bool target(const Tool& t, int ci, int cj, int r, int c, int& i, int& j) const
         {
             int rows = app.settings.length, cols = app.settings.width;
@@ -992,7 +941,7 @@ class DrawPage : public Page {
             }
         }
 
-        // Shows where the selected tool will be placed, under the mouse.
+        // Montre où l'outil choisi sera placé, sous la souris.
         void drawPreview(sf::RenderWindow& window)
         {
             sf::Vector2i mouse = sf::Mouse::getPosition(window);
@@ -1004,7 +953,7 @@ class DrawPage : public Page {
             const Tool& t = tools[selected];
             sf::RectangleShape shape({view.cell, view.cell});
             sf::Color color = Theme::Accent;
-            color.a = 150; // half transparent: the grid stays visible
+            color.a = 150; // semi-transparent : la grille reste visible
             shape.setFillColor(color);
             for (int r = 0; r < t.h; r++)
             {
@@ -1020,11 +969,11 @@ class DrawPage : public Page {
             }
         }
 
-        // Creates the organism from the drawing, then goes to the simulation (or the console).
+        // Crée l'organisme à partir du dessin, puis passe à la simulation (ou à la console).
         void startGame()
         {
             const Settings& s = app.settings;
-            app.organism = std::make_unique<Organism>("gui", s.length, s.width, app.rules, s.stones);
+            app.organism = std::make_unique<Organism>(s.length, s.width, app.rules, s.stones);
             app.organism->setTauric(s.tauric);
             app.organism->setOutputDir(s.savePath());
             app.organism->init_from_cells(cells);
@@ -1038,14 +987,13 @@ class DrawPage : public Page {
             }
         }
 
-        std::vector<int> cells; // the drawing: 0 = dead, 1 = alive, 2 = stone (same indexing as Organism)
+        std::vector<int> cells; // le dessin : 0 = morte, 1 = vivante, 2 = pierre (même numérotation que Organism)
         std::vector<Tool> tools;
         std::vector<Button> toolButtons;
-        int selected = 0;       // index of the selected tool
-        bool painting = false;  // left button held with a single-cell tool
-        bool erasing = false;   // right button held
+        int selected = 0;       // indice de l'outil choisi
+        bool painting = false;  // bouton gauche maintenu avec un outil d'une seule case
+        bool erasing = false;   // bouton droit maintenu
         GridView view;
-        sf::FloatRect gridArea;
         sf::Vector2f panelTitle;
         float centerX = 0;
         Button back;
@@ -1053,14 +1001,14 @@ class DrawPage : public Page {
         Button start;
 };
 
-// the simulation (graphic mode only)
+// Page de simulation (mode graphique seulement)
 
 class SimulationPage : public Page {
     public :
         explicit SimulationPage(App& a)
             : Page(a),
               org(*a.organism),
-              stones(org.getStones()), // stones never change: read them once
+              stones(org.getStones()), // les pierres ne changent jamais : on les lit une seule fois
               back("Retour", [this] { app.goTo(PageId::Settings); }),
               previous("Précédent", [this] { showPrevious(); }),
               playPause("Pause", [this] { togglePlay(); }),
@@ -1097,7 +1045,7 @@ class SimulationPage : public Page {
 
         void draw(sf::RenderWindow& window, const sf::Font& font) override
         {
-            std::string status = "Étape " + std::to_string(view) + " / " + std::to_string(org.getStep());
+            std::string status = "Étape " + std::to_string(shownStep) + " / " + std::to_string(org.getStep());
             if (app.settings.limitSteps)
             {
                 status += " (limite " + std::to_string(app.settings.maxSteps) + ")";
@@ -1121,22 +1069,22 @@ class SimulationPage : public Page {
         }
 
     private :
-        // Goes one step forward. If we are looking at an old step, we just replay the history;
-        // otherwise the organism computes a new step.
+        // Avance d'une étape. Si on regarde une ancienne étape, on rejoue simplement l'historique ;
+        // sinon l'organisme calcule une nouvelle étape.
         void showNext()
         {
-            if (view < org.getStep())
+            if (shownStep < org.getStep())
             {
-                view++;
+                shownStep++;
                 return;
             }
-            if (!endReason.empty()) // the simulation is over
+            if (!endReason.empty()) // la simulation est terminée
             {
                 playing = false;
                 return;
             }
             org.nextstep();
-            view = org.getStep();
+            shownStep = org.getStep();
             if (org.alreadySeen())
             {
                 endReason = "état déjà vu : l'organisme est stable";
@@ -1154,9 +1102,9 @@ class SimulationPage : public Page {
         void showPrevious()
         {
             playing = false;
-            if (view > 0)
+            if (shownStep > 0)
             {
-                view--;
+                shownStep--;
             }
         }
 
@@ -1166,12 +1114,12 @@ class SimulationPage : public Page {
             clock.restart();
         }
 
-        // Draws the step "view", as big as possible in gridArea.
+        // Dessine l'étape shownStep, aussi grande que possible dans gridArea.
         void drawGrid(sf::RenderWindow& window)
         {
-            const std::vector<bool>& alive = org.getGrid(view);
+            const std::vector<bool>& alive = org.getGrid(shownStep);
             GridView g = GridView::fit(gridArea, org.getLength(), org.getWidth());
-            drawCells(window, g, app.settings.tauric, [&](int k) // k: same indexing as Organism
+            drawCells(window, g, app.settings.tauric, [&](int k) // k : même numérotation que Organism
             {
                 if (stones[k])
                 {
@@ -1183,10 +1131,10 @@ class SimulationPage : public Page {
 
         Organism& org;
         std::vector<bool> stones;
-        int view = 0;          // step currently displayed (can be an old one)
+        int shownStep = 0;     // étape affichée en ce moment (peut être une ancienne)
         bool playing = true;
-        std::string endReason; // empty while the simulation goes on
-        sf::Clock clock;       // time since the last step
+        std::string endReason; // vide tant que la simulation continue
+        sf::Clock clock;       // temps depuis la dernière étape
         sf::FloatRect gridArea;
         float centerX = 0;
         Button back;
@@ -1195,11 +1143,11 @@ class SimulationPage : public Page {
         Button next;
 };
 
-// App methods that need the pages
+// Méthodes de App qui ont besoin des pages
 
 void App::createWindow()
 {
-    sf::VideoMode screen = sf::VideoMode::getDesktopMode(); // size of the screen of the PC
+    sf::VideoMode screen = sf::VideoMode::getDesktopMode(); // taille de l'écran du PC
     if (fullscreen)
     {
         window.create(screen, "Jeu de la vie", sf::Style::Fullscreen);
@@ -1246,7 +1194,7 @@ void App::switchPage()
     }
 }
 
-// Main loop: every frame -> requested changes, layout, events, update, draw.
+// Boucle principale : à chaque image -> changements demandés, layout, événements, update, dessin.
 void App::run()
 {
     while (window.isOpen())
@@ -1262,7 +1210,7 @@ void App::run()
             switchPage();
         }
 
-        // Place the widgets for the current size of the window
+        // Place les widgets pour la taille actuelle de la fenêtre
         float width = (float)window.getSize().x;
         float height = (float)window.getSize().y;
         fullscreenButton.setBox({width - 236, 16, 220, 44});
@@ -1277,7 +1225,7 @@ void App::run()
             }
             else if (event.type == sf::Event::Resized)
             {
-                // Without this, SFML would stretch the drawing instead of using the new space
+                // Sans cela, SFML étirerait le dessin au lieu d'utiliser le nouvel espace
                 window.setView(sf::View(sf::FloatRect(0, 0, (float)event.size.width, (float)event.size.height)));
             }
             else if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Escape && fullscreen)
@@ -1295,22 +1243,16 @@ void App::run()
 
         window.clear(Theme::Background);
         current->draw(window, font);
-        fullscreenButton.draw(window, font); // drawn last: always on top
+        fullscreenButton.draw(window, font); // dessiné en dernier : toujours au-dessus
         window.display();
     }
 }
 
 // main
 
-int main(int argc, char* argv[])
+int main()
 {
     std::srand(std::time(nullptr));
-    std::vector<std::string> args(argv + 1, argv + argc);
-
-    // ---- File given in parameter: console or graphic mode, no menu ----
-    std::string inputFile;
-    bool tauric = false;
-    int delayMs = -1;
 
     App app;
     if (!app.loadFont())
@@ -1318,26 +1260,13 @@ int main(int argc, char* argv[])
         std::cerr << "Aucune police trouvée." << std::endl;
         return 1;
     }
-    if (delayMs >= 0)
-    {
-        app.settings.delayMs = delayMs;
-    }
-    if (!inputFile.empty())
-    {
-        std::string error;
-        if (!app.startFromFile(inputFile, tauric, error))
-        {
-            std::cerr << error << std::endl;
-            return 1;
-        }
-    }
     app.run();
 
-    // "Console" was chosen: the window is closed, the game continues in the terminal, without pause.
+    // "Console" a été choisi : la fenêtre est fermée, le jeu continue dans le terminal, sans pause.
     if (app.consoleRequested && app.organism)
     {
-        int maxSteps = app.settings.limitSteps ? app.settings.maxSteps : 0; // 0 = until stable
-        runConsoleSimulation(*app.organism, 0, maxSteps);
+        int maxSteps = app.settings.limitSteps ? app.settings.maxSteps : 0; // 0 = jusqu'à stabilité
+        runConsoleSimulation(*app.organism, maxSteps);
         if (!app.settings.savePath().empty())
         {
             std::cout << "Toutes les étapes sont dans le dossier : " << app.settings.savePath() << std::endl;

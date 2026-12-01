@@ -55,6 +55,12 @@ private:
     // Direction tenue sur le stick de la manette : [0] = horizontale, [1] = verticale
     bool stickHeld[2] = {false, false};
     Button stickButton[2] = {Button::Left, Button::Up};
+    // V3 : les sons du jeu de la vie
+    SceneId currentId = SceneId::None;  // l'écran du jeu de la vie affiché en ce moment
+    int lastGeneration = -1;            // dernière génération qui a fait "bip"
+    float blipClock = 0;                // temps depuis le dernier bip (secondes)
+    float muteMessageTime = 0;          // temps restant d'affichage de "SON COUPE"
+    bool muted = false;
 
     // "Fabrique" : crée la scène demandée.
     std::unique_ptr<Scene> makeScene(SceneId id) {
@@ -74,6 +80,9 @@ private:
         if (id != SceneId::None) {
             scene = makeScene(id);
             scene->setScreenSize(screen.width(), screen.height());
+            currentId = id;                                  // V3 : pour les sons
+            if (id == SceneId::Boot)
+                SoundBank::get().playJingle();               // V3 : jingle de l'écran CONWAY
         }
     }
 
@@ -412,6 +421,8 @@ private:
         else if (e.type == sf::Event::JoystickButtonPressed || e.type == sf::Event::JoystickButtonReleased ||
                  e.type == sf::Event::JoystickMoved)
             handleJoystick(e);
+        else if (e.type == sf::Event::KeyPressed && e.key.code == sf::Keyboard::M)
+            toggleMute();                 // V3 : touche M = couper / remettre le son
         else if (picking)
             handlePickerEvent(e);
         else if (e.type == sf::Event::KeyPressed && e.key.code == sf::Keyboard::Tab)
@@ -550,6 +561,62 @@ private:
         }
     }
 
+    // ----- V3 : les sons du jeu de la vie -----
+
+    // Touche M : coupe ou remet le son, et l'affiche quelques instants.
+    void toggleMute() {
+        muted = SoundBank::get().toggleMute();
+        muteMessageTime = 1.5f;
+        if (inHome)
+            home->showMessage(muted ? "Son coupé (M)" : "Son remis (M)", false);
+    }
+
+    // Appelée à chaque image : choisit les sons selon l'écran affiché.
+    void updateSounds(float dt) {
+        SoundBank& bank = SoundBank::get();
+        bool inLife = !picking && !inHome && !inOtherGame && scene;   // on joue au jeu de la vie
+        // Musique : seulement dans les menus (menu principal, réglages, fichiers)
+        bool inMenus = currentId == SceneId::Menu || currentId == SceneId::Settings ||
+                       currentId == SceneId::Files;
+        if (inLife && inMenus)
+            bank.startMusic();
+        else
+            bank.stopMusic();
+        // Jingle : on le coupe si on quitte l'écran CONWAY avant la fin (bouton appuyé)
+        if (!inLife || currentId != SceneId::Boot)
+            bank.stopJingle();
+
+        // Bips : un par nouvelle génération pendant la simulation,
+        // au plus un toutes les 0,12 s (sinon, en vitesse max, ce serait un bourdonnement).
+        blipClock += dt;
+        int generation = game.getOrganism().getStep();
+        if (!inLife || currentId != SceneId::Simulation) {
+            lastGeneration = generation;              // pas de bip en arrivant sur la simulation
+            return;
+        }
+        if (generation != lastGeneration && blipClock >= 0.12f) {
+            lastGeneration = generation;
+            blipClock = 0;
+            // Plus il y a de cellules vivantes, plus le bip est aigu
+            const std::vector<bool>& grid = game.getOrganism().getGrid(generation);
+            int alive = 0;
+            for (bool a : grid)
+                if (a)
+                    alive++;
+            float ratio = grid.empty() ? 0 : (float)alive / grid.size();   // entre 0 et 1
+            bank.playBlip(0.7f + 1.3f * ratio);
+        }
+    }
+
+    // Bandeau "SON COUPE" / "SON REMIS" en haut de l'écran du jeu de la vie.
+    void drawMuteMessage(float dt) {
+        if (muteMessageTime <= 0)
+            return;
+        muteMessageTime -= dt;
+        screen.fillRect(0, 0, screen.width(), 11, DARKEST);
+        screen.drawTextCentered(2, muted ? "SON COUPE" : "SON REMIS", LIGHTEST);
+    }
+
 public:
     // V2 : lit games.txt. exePath = argv[0], le chemin du programme.
     void loadGames(const std::string& exePath) {
@@ -581,6 +648,7 @@ public:
             else {
                 goTo(scene->update(dt));
                 scene->draw(screen);
+                drawMuteMessage(dt);          // V3
                 if (console->getScreenCount() == 2)
                     scene->drawSecondScreen(second);
                 if (home)                     // V2 : l'accueil peut ajouter des choses (cartouche)
@@ -589,6 +657,7 @@ public:
                     console->draw(window, screen.getTexture(), second.getTexture());
             }
             window.display();
+            updateSounds(dt);                 // V3 : musique, jingle et bips
         }
     }
 };

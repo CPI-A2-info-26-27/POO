@@ -1,23 +1,6 @@
-// Interface graphique du jeu de la vie (SFML 2.x), version orientée objet.
-//
-// Le fichier est organisé des plus petits éléments aux plus gros :
-//   1. Thème + fonctions de dessin : couleurs, rectangles arrondis, texte
-//   2. Widgets                     : Button, InputBox -> TextBox / NumberBox
-//   3. Settings                    : tous les choix de l'utilisateur, dans une simple struct
-//   4. Page                        : classe abstraite, une sous-classe par écran
-//                                    ModePage -> SettingsPage -> (DrawPage) -> SimulationPage
-//   5. App                         : possède la fenêtre, les réglages, l'organisme et la page actuelle
-//   6. main()
-//
-// La fenêtre prend la taille de l'écran. Le bouton en haut à droite passe en plein écran
-// (Échap quitte le plein écran). Comme la taille de la fenêtre peut changer, rien n'a de position fixe :
-// à chaque image, chaque page place ses widgets avec layout(width, height).
-//
-// La logique du jeu (Cell, Organism, Rules...) vient de JDLV.cpp.
-//
-// Installer SFML (une fois) : sudo apt install libsfml-dev
-// Compiler :                  g++ -std=c++17 -Wall affichage_main.cpp -o jeu_de_la_vie_gui -lsfml-graphics -lsfml-window -lsfml-system
-// Lancer :                    ./jeu_de_la_vie_gui
+// Interface graphique du jeu de la vie avec SFML
+// La logique du jeu est dans JDLV.cpp
+// Compilation : g++ -std=c++17 affichage_main.cpp -o jeu_de_la_vie_gui -lsfml-graphics -lsfml-window -lsfml-system
 
 #include "JDLV.cpp"
 
@@ -32,27 +15,22 @@
 #include <vector>
 
 
-// Thème + fonctions de dessin
-
-
-// Thème sombre : fond bleu-gris foncé, indigo pour les éléments sélectionnés,
-// vert pour les cellules vivantes et ambre pour les pierres.
+// Couleurs
 namespace Theme {
-    const sf::Color Background(15, 23, 42);
-    const sf::Color Surface(30, 41, 59);      // boutons, zones de texte, cellules mortes
-    const sf::Color SurfaceHover(51, 65, 85);
-    const sf::Color Border(71, 85, 105);
-    const sf::Color Text(241, 245, 249);
-    const sf::Color SubText(148, 163, 184);
-    const sf::Color Accent(99, 102, 241);
-    const sf::Color Error(248, 113, 113);
-    const sf::Color Alive(52, 211, 153);
-    const sf::Color Dead(30, 41, 59);
-    const sf::Color Stone(245, 158, 11);
+    const sf::Color Background(25, 25, 35);
+    const sf::Color Surface(45, 45, 60);
+    const sf::Color SurfaceHover(65, 65, 85);
+    const sf::Color Border(90, 90, 110);
+    const sf::Color Text(235, 235, 235);
+    const sf::Color SubText(160, 160, 175);
+    const sf::Color Accent(60, 120, 200);
+    const sf::Color Error(220, 70, 70);
+    const sf::Color Alive(90, 200, 90);
+    const sf::Color Dead(45, 45, 60);
+    const sf::Color Stone(200, 140, 40);
 }
 
-// Rectangle aux coins arrondis (SFML n'en a pas).
-// C'est un polygone : un quart de cercle dans chaque coin.
+// Rectangle avec les coins arrondis (un quart de cercle dans chaque coin)
 sf::ConvexShape roundedRect(sf::FloatRect box, float radius)
 {
     const int pointsPerCorner = 8;
@@ -78,8 +56,7 @@ sf::ConvexShape roundedRect(sf::FloatRect box, float radius)
     return shape;
 }
 
-// Écrit un texte en (x, y). Si centered vaut true, (x, y) est le centre du texte.
-// fromUtf8 est nécessaire pour que les accents (é, è...) s'affichent correctement.
+// Affiche un texte en (x, y), centré ou non
 void drawText(sf::RenderWindow& window, const sf::Font& font, const std::string& str,
               float x, float y, unsigned size, sf::Color color, bool centered = false)
 {
@@ -90,12 +67,11 @@ void drawText(sf::RenderWindow& window, const sf::Font& font, const std::string&
         sf::FloatRect bounds = text.getLocalBounds();
         text.setOrigin(bounds.left + bounds.width / 2.f, bounds.top + bounds.height / 2.f);
     }
-    text.setPosition(std::round(x), std::round(y)); // pixels entiers = texte plus net
+    text.setPosition(std::round(x), std::round(y));
     window.draw(text);
 }
 
-// Où dessiner une grille de rows x cols cellules : aussi grande que possible dans une zone, et centrée.
-// Utilisé par la page de simulation et par la page de dessin.
+// Position et taille de la grille à l'écran (utilisé pour la simulation et le dessin)
 struct GridView {
     float x0 = 0, y0 = 0, cell = 1; // coin en haut à gauche et taille d'une cellule (en pixels)
     int rows = 1, cols = 1;
@@ -111,7 +87,7 @@ struct GridView {
         return g;
     }
 
-    // Quelle cellule est sous le pixel (px, py) ? false si le pixel est en dehors de la grille.
+    // Renvoie la cellule sous le pixel (px, py), false si on est hors de la grille
     bool cellAt(float px, float py, int& i, int& j) const
     {
         if (px < x0 || py < y0)
@@ -124,16 +100,16 @@ struct GridView {
     }
 };
 
-// Dessine toutes les cellules de la grille ; colorOf(k) donne la couleur de la cellule k (k = i * cols + j).
+// Dessine les cellules, colorOf(k) donne la couleur de la cellule k
 void drawCells(sf::RenderWindow& window, const GridView& g, bool tauric, const std::function<sf::Color(int)>& colorOf)
 {
-    float gap = g.cell > 6.f ? 1.f : 0.f; // fine ligne entre les cellules si elles sont assez grandes
+    float gap = g.cell > 6.f ? 1.f : 0.f;
 
     sf::RectangleShape background({g.cell * g.cols, g.cell * g.rows});
     background.setPosition(g.x0, g.y0);
     background.setFillColor(Theme::Background);
     background.setOutlineThickness(2.f);
-    background.setOutlineColor(tauric ? Theme::Accent : Theme::Border); // cadre indigo = torique
+    background.setOutlineColor(tauric ? Theme::Accent : Theme::Border); // cadre bleu si torique
     window.draw(background);
 
     sf::RectangleShape shape({g.cell - gap, g.cell - gap});
@@ -152,11 +128,7 @@ void drawCells(sf::RenderWindow& window, const GridView& g, bool tauric, const s
 // Widgets
 
 
-// Un rectangle cliquable avec un texte.
-// Ce qu'il fait quand on clique dessus est donné au constructeur (onClick),
-// donc il suffit d'UNE seule classe Button pour tous les boutons du programme.
-// isSelected (facultatif) indique si le bouton doit être dessiné en surbrillance (ex : l'option choisie).
-// La position est donnée plus tard avec setBox (par le layout de la page).
+// Bouton : onClick est appelé au clic, isSelected dit si le bouton est en surbrillance
 class Button {
     public :
         Button(std::string l, std::function<void()> click, std::function<bool()> selected = nullptr)
@@ -206,15 +178,13 @@ class Button {
         }
 
     private :
-        sf::FloatRect box; // position (left, top) et taille (width, height)
+        sf::FloatRect box;
         std::string label;
         std::function<void()> onClick;
         std::function<bool()> isSelected;
 };
 
-// Une zone où l'utilisateur peut taper du texte.
-// Abstraite : les sous-classes décident quels caractères sont acceptés
-// et où le texte tapé est enregistré.
+// Zone de saisie (classe abstraite)
 class InputBox {
     public :
         InputBox(std::string l, std::string initial)
@@ -230,7 +200,7 @@ class InputBox {
         {
             if (event.type == sf::Event::MouseButtonPressed)
             {
-                focused = box.contains(event.mouseButton.x, event.mouseButton.y); // clic à l'intérieur = focus
+                focused = box.contains(event.mouseButton.x, event.mouseButton.y);
             }
             else if (focused && event.type == sf::Event::TextEntered)
             {
@@ -246,7 +216,7 @@ class InputBox {
                 {
                     focused = false;
                 }
-                else if (c >= 32 && c < 128 && accepts((char)c)) // seulement les caractères ASCII imprimables
+                else if (c >= 32 && c < 128 && accepts((char)c))
                 {
                     text += (char)c;
                 }
@@ -264,13 +234,13 @@ class InputBox {
             shape.setOutlineColor(focused ? Theme::Accent : Theme::Border);
             window.draw(shape);
 
-            std::string shown = focused ? text + "|" : text; // "|" = curseur
+            std::string shown = focused ? text + "|" : text;
             drawText(window, font, shown, box.left + 16.f, box.top + box.height / 2.f - 14.f, 20, Theme::Text);
         }
 
     protected :
-        virtual bool accepts(char c) const = 0; // ce caractère peut-il être tapé ?
-        virtual void apply() = 0;               // copie le texte dans le réglage qu'elle modifie
+        virtual bool accepts(char c) const = 0;
+        virtual void apply() = 0;
         std::string text;
 
     private :
@@ -279,8 +249,7 @@ class InputBox {
         bool focused;
 };
 
-// Texte libre (utilisé pour les chemins des fichiers).
-// Elle garde une RÉFÉRENCE vers la chaîne qu'elle modifie : taper dans la zone change directement le réglage.
+// Zone de texte (chemins de fichiers), modifie directement la chaîne target
 class TextBox : public InputBox {
     public :
         TextBox(std::string l, std::string& t)
@@ -300,7 +269,7 @@ class TextBox : public InputBox {
         std::string& target;
 };
 
-// Chiffres uniquement (utilisé pour le nombre de lignes / colonnes, d'étapes, et le délai).
+// Zone de saisie pour les nombres
 class NumberBox : public InputBox {
     public :
         NumberBox(std::string l, int& t, int digits = 4)

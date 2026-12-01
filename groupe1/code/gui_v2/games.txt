@@ -2,6 +2,6 @@
 # Une ligne par jeu :  Nom du jeu=chemin complet du .exe
 # Le nom doit être écrit exactement comme dans la liste des jeux (home.cpp).
 # Si un jeu n'est pas installé, la console affiche "Jeu non installé".
-SuperTuxKart=C:\Program Files\SuperTuxKart 1.4\supertuxkart.exe
+SuperTuxKart=C:\Program Files\SuperTuxKart 1.5\supertuxkart.exe
 SuperTux=C:\Program Files\SuperTux\bin\supertux2.exe
-Luanti=C:\Jeux\luanti\bin\luanti.exe
+Luanti=C:\Users\rapha\AppData\Local\Microsoft\WinGet\Packages\LuantiTeam.Luanti_Microsoft.Winget.Source_8wekyb3d8bbwe\luanti-5.18.0-win64\bin\luanti.exe

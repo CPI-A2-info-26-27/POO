@@ -56,6 +56,45 @@ private:
     const float UNLOCK = 0.45f;
     const float LAUNCH = 1.0f;
 
+    // ----- V3 : les 4 gâchettes sur le dessus des Joy-Con -----
+    // Dans l'ordre de Pad : L, ZL, R, ZR. ZL et ZR sont derrière (plus haut), L et R devant.
+    // Les Joy-Con commencent à y = 30 : les gâchettes dépassent au-dessus (y négatif),
+    // c'est pour ça que getCanvas agrandit un peu la partie visible vers le haut.
+    bool triggerDown[4] = {false, false, false, false};
+    static const int TOP_MARGIN = 40;            // place ajoutée au-dessus de la console
+
+    static int triggerIndex(Pad p) {
+        return p == Pad::L ? 0 : p == Pad::ZL ? 1 : p == Pad::R ? 2 : 3;
+    }
+
+    static sf::FloatRect triggerRect(int k) {
+        switch (k) {
+            case 0:  return {28, 2, 122, 26};       // L : devant, sur le Joy-Con gauche
+            case 1:  return {16, -28, 84, 36};      // ZL : derrière, côté extérieur
+            case 2:  return {1170, 2, 122, 26};     // R : devant, sur le Joy-Con droit
+            default: return {1220, -28, 84, 36};    // ZR
+        }
+    }
+
+    // Dessine les gâchettes. leftY / rightY : décalage des Joy-Con (pendant leur animation).
+    void drawTriggers(sf::RenderTarget& t, float leftY, float rightY) const {
+        const char* names[4] = {"L", "ZL", "R", "ZR"};
+        const int order[4] = {1, 0, 3, 2};          // celles de derrière d'abord
+        for (int i : order) {
+            sf::FloatRect r = triggerRect(i);
+            r.top += (i < 2 ? leftY : rightY) + (triggerDown[i] ? 4 : 0);   // enfoncée : descend un peu
+            bool back = i == 1 || i == 3;
+            sf::Color color = back ? sf::Color(52, 52, 58)
+                                   : (i == 0 ? sf::Color(0, 170, 215) : sf::Color(235, 75, 75));
+            if (triggerDown[i])
+                color = sf::Color(color.r * 3 / 4, color.g * 3 / 4, color.b * 3 / 4);
+            t.draw(ui::roundRect({r.left + 2, r.top + 3, r.width, r.height}, 10, sf::Color(0, 0, 0, 70)));
+            t.draw(ui::roundRect(r, 10, color));
+            ui::text(t, names[i], {r.left + r.width / 2, r.top + 3}, 16,
+                     back ? sf::Color(190, 190, 200) : sf::Color::White, ui::Align::Center);
+        }
+    }
+
     // Position de la tuile k (carrés de 256 pixels, espacés de 12)
     sf::FloatRect tileRect(int k) const {
         return {110.f + k * 268, 170, 256, 256};
@@ -410,6 +449,7 @@ public:
         if (shake > 0)
             shakeMove.translate(0, 3 * std::sin(shake * 120));
         if (phase != Phase::Attach) {
+            drawTriggers(t, 0, 0);               // V3 : sous la coque, elles dépassent au-dessus
             HomeMenu::drawConsole(t, c, blank, top, bottom);
             return;
         }
@@ -424,6 +464,7 @@ public:
         float leftY = -720 * (1 - ui::easeOut(time / SLIDE));
         float rightY = -720 * (1 - ui::easeOut((time - RIGHT_START) / SLIDE));
         sf::RenderStates states(shakeMove);
+        drawTriggers(t, leftY, rightY);          // V3 : les gâchettes descendent avec les Joy-Con
         sf::Sprite part;
         part.setTexture(shell.getTexture());
         const sf::IntRect parts[4] = {{0, 0, 158, 650}, {158, 0, 1004, 650}, {1162, 0, 158, 650}, {0, 650, 1320, 50}};
@@ -433,6 +474,34 @@ public:
             part.setPosition((float)parts[k].left, parts[k].top + dy[k]);
             t.draw(part, states);
         }
+    }
+
+    // V3 : pendant le jeu de la vie aussi, on garde les gâchettes.
+    void drawGameConsole(sf::RenderTarget& t, const Console& c, const sf::Texture& screen,
+                         const sf::Texture& second) override {
+        drawTriggers(t, 0, 0);
+        c.draw(t, screen, second);
+    }
+
+    // V3 : la partie visible monte de TOP_MARGIN pour montrer les gâchettes.
+    sf::FloatRect getCanvas(const Console& c) const override {
+        return {0, -(float)TOP_MARGIN, c.getSize().x, c.getSize().y + TOP_MARGIN};
+    }
+
+    bool triggerAt(sf::Vector2f p, Pad& trigger) const override {
+        const Pad pads[4] = {Pad::L, Pad::ZL, Pad::R, Pad::ZR};
+        for (int k : {0, 2, 1, 3}) {             // celles de devant d'abord (elles cachent l'arrière)
+            sf::FloatRect r = triggerRect(k);
+            if (r.contains(p) && p.y < 30) {     // sous y = 30, c'est le Joy-Con
+                trigger = pads[k];
+                return true;
+            }
+        }
+        return false;
+    }
+
+    void setTriggerPressed(Pad trigger, bool down) override {
+        triggerDown[triggerIndex(trigger)] = down;
     }
 
     // Le bouton HOME de la Joy-Con droite (position prise dans switch.cpp).

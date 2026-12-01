@@ -420,6 +420,11 @@ public:
         }
     }
 
+    // V3 : le jeu affiché dans l'écran est fermé : la cartouche ressort.
+    void otherGameClosed() override {
+        returnHome(0);
+    }
+
     // Le texte est écrit en majuscules sans accents (police pixel).
     void showMessage(const std::string&, bool error) override {
         playSound(error ? Sfx::Error : Sfx::Select);

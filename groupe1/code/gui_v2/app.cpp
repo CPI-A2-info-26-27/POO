@@ -18,6 +18,7 @@
 #include "gameboy_home.cpp"
 #include "launcher.cpp"
 #include "switch_home.cpp"
+#include "game_window.cpp"
 
 // L'application V2 : la même que la V1 (dossier gui/), avec en plus
 // l'écran d'accueil de chaque console (HomeMenu), d'où l'on choisit le jeu.
@@ -40,6 +41,11 @@ private:
     sf::RenderTexture secondImage;    // V2 : pareil pour le 2e écran (DS)
     sf::Texture blackScreen;          // V2 : écran éteint, affiché sous l'accueil
     GameLauncher launcher;            // V2 : lance les autres jeux (chemins dans games.txt)
+    GameWindow gameWindow;            // V3 : un autre jeu affiché dans l'écran de la console
+    bool inOtherGame = false;         // V3 : true pendant qu'un autre jeu tourne dans l'écran
+    std::string otherTitle;           // V3 : nom de ce jeu
+    bool mouseTriggerDown = false;    // V3 : une gâchette est tenue à la souris
+    Pad mouseTrigger = Pad::L;
     ConsolePicker picker;             // écran de choix de la console au lancement
     bool picking = true;              // true tant que la console n'est pas choisie
     bool fullscreen = true;           // plein écran au lancement (F11 pour passer en fenêtre)
@@ -146,9 +152,19 @@ private:
                 goTo(SceneId::Boot);     // premier lancement : écran de démarrage du jeu
         }                                // sinon on reprend la partie là où elle était
         else if (action == HomeAction::StartOther) {
-            // Un autre jeu : on lance son .exe, il s'ouvre dans sa propre fenêtre.
             const std::string& title = gameList()[home->getSelectedGame()].title;
-            if (launcher.launch(title))
+            // V3 : le jeu s'affiche DANS l'écran de la console (sur la DS : l'écran du haut)
+            std::filesystem::path exe = launcher.pathOf(title);
+            sf::Vector2i topLeft, size;
+            screenPixels(topLeft, size);
+            if (exe.empty())
+                home->showMessage("Jeu non installé (voir games.txt)", true);
+            else if (gameWindow.start(exe, window.getSystemHandle(), title, topLeft, size)) {
+                inOtherGame = true;
+                otherTitle = title;
+            }
+            // Hors Windows : on lance son .exe, il s'ouvre dans sa propre fenêtre.
+            else if (launcher.launch(title))
                 home->showMessage(title + " est lancé", false);
             else
                 home->showMessage("Jeu non installé (voir games.txt)", true);
@@ -166,6 +182,11 @@ private:
     // Événements pendant l'écran de choix de la console.
     // Un bouton est appuyé (au clavier ou à la manette).
     void pressButton(Button b) {
+        if (inOtherGame) {                               // V3 : le bouton va au jeu
+            console->press(b);
+            gameWindow.pressButton(toPad(b));
+            return;
+        }
         if (picking) {
             // Écran de choix : gauche / droite pour choisir, A ou START pour allumer
             if (b == Button::Left)
@@ -186,6 +207,88 @@ private:
     void releaseButton(Button b) {
         if (!picking)
             console->release(b);
+        if (inOtherGame)                                 // V3
+            gameWindow.releaseButton(toPad(b));
+    }
+
+    // V3 : une gâchette (L, ZL, R, ZR) est enfoncée / relâchée pendant un autre jeu.
+    void pressTrigger(Pad p, bool down) {
+        home->setTriggerPressed(p, down);                // dessin : la gâchette s'enfonce
+        if (down)
+            gameWindow.pressButton(p);
+        else
+            gameWindow.releaseButton(p);
+    }
+
+    // V3 : numéro de bouton de la manette -> bouton de la Switch, gâchettes comprises.
+    // Les numéros seront à vérifier avec la vraie Joy-Con (ils s'affichent dans le terminal).
+    static bool joystickToPad(unsigned number, Pad& p) {
+        Button b;
+        if (joystickToButton(number, b)) {
+            p = toPad(b);
+            return true;
+        }
+        switch (number) {
+            case 4:  p = Pad::L; return true;
+            case 5:  p = Pad::R; return true;
+            case 6:  p = Pad::ZL; return true;
+            case 7:  p = Pad::ZR; return true;
+            default: return false;
+        }
+    }
+
+    // V3 : événements pendant un autre jeu. Le clavier va directement au jeu (il a le focus).
+    // Ici on ne reçoit que les clics sur la coque, et la manette.
+    void handleOtherGameEvent(const sf::Event& e) {
+        Button b;
+        if (e.type == sf::Event::Closed)
+            window.close();
+        else if (e.type == sf::Event::Resized)
+            fitView();
+        else if (e.type == sf::Event::MouseButtonPressed && e.mouseButton.button == sf::Mouse::Left) {
+            sf::Vector2f p = window.mapPixelToCoords({e.mouseButton.x, e.mouseButton.y});
+            Pad trigger;
+            if (home->homeButtonAt(p))
+                gameWindow.close();                  // HOME : on ferme le jeu, retour à l'accueil
+            else if (console->getScreenCount() == 2 && console->getSecondScreenArea().contains(p))
+                gameWindow.close();                  // DS : toucher l'écran du bas = revenir
+            else if (home->triggerAt(p, trigger)) {
+                pressTrigger(trigger, true);
+                mouseTriggerDown = true;
+                mouseTrigger = trigger;
+            }
+            else if (console->buttonAt(p, b)) {
+                pressButton(b);                      // la touche du jeu reste enfoncée...
+                mouseButtonDown = true;
+                mouseButton = b;
+            }
+        }
+        else if (e.type == sf::Event::MouseButtonReleased && mouseTriggerDown) {
+            pressTrigger(mouseTrigger, false);
+            mouseTriggerDown = false;
+        }
+        else if (e.type == sf::Event::MouseButtonReleased && mouseButtonDown) {
+            releaseButton(mouseButton);              // ... jusqu'à ce qu'on relâche la souris
+            mouseButtonDown = false;
+        }
+        // La manette : SFML la lit même quand le jeu a le focus. Les 3 jeux lisent eux-mêmes
+        // la manette : on ne fait rien, sinon chaque bouton compterait deux fois.
+        // Pour un jeu qui ne sait pas le faire (joystickToGame), elle passe par la table.
+        else if (gameWindow.joystickToGame()) {
+            Pad pad;
+            if ((e.type == sf::Event::JoystickButtonPressed || e.type == sf::Event::JoystickButtonReleased) &&
+                joystickToPad(e.joystickButton.button, pad)) {
+                bool down = e.type == sf::Event::JoystickButtonPressed;
+                if (pad == Pad::L || pad == Pad::ZL || pad == Pad::R || pad == Pad::ZR)
+                    pressTrigger(pad, down);
+                else if (down)
+                    gameWindow.pressButton(pad);
+                else
+                    gameWindow.releaseButton(pad);
+            }
+            else if (e.type == sf::Event::JoystickMoved)
+                handleJoystick(e);                   // le stick = la croix
+        }
     }
 
     void handlePickerEvent(const sf::Event& e) {
@@ -289,12 +392,19 @@ private:
 
     void handleEvent(const sf::Event& e) {
         Button b;
+        // V3 : pendant un autre jeu, c'est LUI qui reçoit clavier et manette.
+        // On ignore tout ici (sinon la manette ferait aussi bouger l'accueil derrière).
+        if (inOtherGame) {
+            handleOtherGameEvent(e);
+            return;
+        }
         if (e.type == sf::Event::Closed ||
             (e.type == sf::Event::KeyPressed && e.key.code == sf::Keyboard::Escape))
             window.close();
         else if (e.type == sf::Event::Resized)
             fitView();
-        else if (e.type == sf::Event::KeyPressed && e.key.code == sf::Keyboard::F11) {
+        // V3 : P aussi, car sur certains portables F11 est une touche multimédia (mise en veille)
+        else if (e.type == sf::Event::KeyPressed && (e.key.code == sf::Keyboard::F11 || e.key.code == sf::Keyboard::P)) {
             fullscreen = !fullscreen;  // F11 : plein écran <-> fenêtre
             mouseButtonDown = false;
             createWindow();
@@ -401,6 +511,45 @@ private:
                           two ? &secondImage.getTexture() : nullptr);
     }
 
+    // V3 : un autre jeu tourne. On dessine la coque avec un écran noir,
+    // et on pose la fenêtre du jeu par-dessus, pile sur l'écran.
+    // V3 : le rectangle de l'écran de la console, en pixels de la fenêtre.
+    // Il est en coordonnées du dessin de la console ; mapCoordsToPixel le convertit
+    // (mise à l'échelle, bandes noires et plein écran compris).
+    void screenPixels(sf::Vector2i& topLeft, sf::Vector2i& size) const {
+        sf::FloatRect area = console->getScreenArea();
+        topLeft = window.mapCoordsToPixel({area.left, area.top});
+        size = window.mapCoordsToPixel({area.left + area.width, area.top + area.height}) - topLeft;
+    }
+
+    void drawOtherGame() {
+        bool two = console->getScreenCount() == 2;
+        if (two) {                        // la DS : l'écran du bas explique comment revenir
+            sf::Vector2f s(secondImage.getSize());
+            secondImage.clear(sf::Color(20, 22, 30));
+            ui::text(secondImage, otherTitle, {s.x / 2, s.y * 0.3f}, (unsigned)(s.y / 10), sf::Color::White,
+                     ui::Align::Center);
+            ui::text(secondImage, "En jeu", {s.x / 2, s.y * 0.45f}, (unsigned)(s.y / 16),
+                     sf::Color(150, 200, 255), ui::Align::Center);
+            ui::text(secondImage, "Touche cet écran ou H pour revenir", {s.x / 2, s.y * 0.65f},
+                     (unsigned)(s.y / 20), sf::Color(200, 200, 210), ui::Align::Center);
+            secondImage.display();
+        }
+        home->drawConsole(window, *console, blackScreen, blackScreen, two ? &secondImage.getTexture() : nullptr);
+        sf::Vector2i topLeft, size;
+        screenPixels(topLeft, size);
+        gameWindow.place(window.getSystemHandle(), topLeft, size);
+        if (gameWindow.homeKeyPressed())  // touche H = bouton HOME : on ferme le jeu
+            gameWindow.close();
+        if (!gameWindow.isRunning()) {    // le joueur a quitté le jeu : retour à l'accueil
+            gameWindow.finish();
+            inOtherGame = false;
+            window.requestFocus();
+            home->showMessage(otherTitle + " est fermé", false);
+            home->otherGameClosed();      // ex : la Game Boy éjecte la cartouche
+        }
+    }
+
 public:
     // V2 : lit games.txt. exePath = argv[0], le chemin du programme.
     void loadGames(const std::string& exePath) {
@@ -425,6 +574,8 @@ public:
                 fitView();                    // V2 : la caméra de l'accueil peut bouger
             if (picking)
                 picker.draw(window);
+            else if (inOtherGame)
+                drawOtherGame();              // V3
             else if (inHome)
                 drawHome(dt);                 // V2
             else {

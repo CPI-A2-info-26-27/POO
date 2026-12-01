@@ -6,6 +6,7 @@
 #include <vector>
 #include "../gui/buttons.cpp"
 #include "../gui/console.cpp"
+#include "game_keys.cpp"
 #include "sound.cpp"
 #include "ui.cpp"
 
@@ -218,6 +219,23 @@ public:
         (void)p;
         return false;
     }
+
+    // V3 : une gâchette du dessus (L, ZL, R, ZR) est-elle sous la souris ?
+    // Seule la Switch en a ; les autres consoles répondent false.
+    virtual bool triggerAt(sf::Vector2f p, Pad& trigger) const {
+        (void)p;
+        (void)trigger;
+        return false;
+    }
+
+    // V3 : une gâchette est enfoncée ou relâchée (pour la dessiner enfoncée).
+    virtual void setTriggerPressed(Pad trigger, bool down) {
+        (void)trigger;
+        (void)down;
+    }
+
+    // V3 : un autre jeu (affiché dans l'écran) vient de se fermer.
+    virtual void otherGameClosed() {}
 
     // Le joueur revient à l'accueil depuis un jeu (bouton HOME).
     // running = le jeu qui reste en pause en arrière-plan.

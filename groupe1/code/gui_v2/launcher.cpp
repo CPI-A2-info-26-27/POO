@@ -38,6 +38,16 @@ public:
         }
     }
 
+    // V3 : chemin du .exe d'un jeu. Chemin vide s'il n'est pas dans games.txt ou si le .exe n'existe pas.
+    std::filesystem::path pathOf(const std::string& title) const {
+        auto it = paths.find(title);
+        if (it == paths.end())
+            return {};
+        std::filesystem::path exe = std::filesystem::u8path(it->second);
+        std::error_code ec;
+        return std::filesystem::is_regular_file(exe, ec) ? exe : std::filesystem::path();
+    }
+
     // Lance le jeu. Renvoie false s'il n'est pas dans games.txt ou si le .exe n'existe pas.
     bool launch(const std::string& title) const {
         auto it = paths.find(title);

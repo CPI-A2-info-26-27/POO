@@ -8,7 +8,7 @@ class CellState {
 public:
     virtual ~CellState() = default;
 
-    // chaque etat doit dire s'il est vivant ou pas (= 0 : obligatoire dans les classes filles)
+    // chaque etat doit dire s'il est vivant ou pas
     virtual bool isAlive() const = 0;
 
     // par defaut ce n'est pas une pierre, seule StoneState change ca

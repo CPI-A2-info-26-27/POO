@@ -8,23 +8,17 @@
 #include "scene.cpp"
 #include "settings.cpp"
 
-// Éditeur : on dessine la grille de départ avant de lancer la simulation.
-//   Croix  : déplacer le curseur      A      : poser le motif (ou basculer une case)
-//   SELECT : motif suivant            START  : lancer la simulation
-//   B      : annuler la dernière pose (ou retour au menu s'il n'y a rien à annuler)
-//   Clic sur l'écran : poser à cet endroit
+// editeur : on dessine sa grille ou on pose des motifs, B annule
 class EditorScene : public Scene {
 private:
     Settings& settings;
     Game& game;
-    std::vector<int> cells;          // 0 = morte, 1 = vivante, 2 = pierre
+    std::vector<int> cells;
     std::vector<Pattern> patterns = allPatterns();
-    int current = 0;                 // motif choisi
+    int current = 0;
     int cursorRow, cursorCol;
     float time = 0;
 
-    // Pile d'annulation : avant chaque pose, on garde une copie de la grille.
-    // B reprend la dernière copie (comme Ctrl+Z).
     std::vector<std::vector<int>> undoStack;
 
     GridView view() const {
@@ -35,12 +29,11 @@ private:
         return cells[r * settings.cols + c];
     }
 
-    // Pose le motif courant avec son coin haut gauche sous le curseur.
+    // pose le motif choisi sous le curseur (on garde l'ancienne grille pour pouvoir annuler)
     void place() {
-        undoStack.push_back(cells);     // sauvegarde avant de modifier
+        undoStack.push_back(cells);
         const Pattern& p = patterns[current];
         if (p.width() == 1 && p.height() == 1) {
-            // Une seule case : on fait tourner morte -> vivante -> pierre -> morte
             int& v = cellAt(cursorRow, cursorCol);
             int maxValue = settings.stones ? 2 : 1;
             v = (v + 1) % (maxValue + 1);
@@ -69,8 +62,8 @@ public:
             case Button::Select: current = (current + 1) % (int)patterns.size(); break;
             case Button::B:
                 if (undoStack.empty())
-                    return SceneId::Menu;       // rien à annuler : on quitte l'éditeur
-                cells = undoStack.back();       // on remet la grille d'avant
+                    return SceneId::Menu;
+                cells = undoStack.back();
                 undoStack.pop_back();
                 break;
             case Button::Start:
@@ -97,9 +90,6 @@ public:
         return SceneId::None;
     }
 
-    // ----- 2e écran de la DS : on dessine directement au stylet -----
-
-    // Sur l'écran tactile, la grille laisse la place à une barre de boutons en bas.
     GridView touchView() const {
         return GridView(settings.rows, settings.cols, 1, 1, W - 2, H - 24);
     }
@@ -119,7 +109,6 @@ public:
         touchButtons().draw(s);
     }
 
-    // Toucher un bouton, ou toucher une case pour y poser le motif.
     SceneId onSecondScreenClick(int x, int y) override {
         Button b;
         if (touchButtons().hit(x, y, b))
@@ -144,7 +133,6 @@ public:
     }
 
 private:
-    // Dessine la grille, l'aperçu du motif et le curseur dans la zone "v".
     void drawGrid(Screen& s, const GridView& v) {
         v.drawBackground(s, settings.toroidal);
         for (int r = 0; r < settings.rows; r++)
@@ -153,7 +141,6 @@ private:
                 v.drawCell(s, r, c, value == 1 ? DARKEST : value == 2 ? DARK : LIGHTEST);
             }
 
-        // Aperçu "fantôme" du motif sous le curseur
         const Pattern& p = patterns[current];
         for (int r = 0; r < p.height(); r++)
             for (int c = 0; c < p.width(); c++) {

@@ -4,6 +4,7 @@
 #include <list>
 #include "cellstate.h"
 
+// declaration anticipee, on a juste besoin de savoir que Rules existe
 class Rules;
 
 class Cell {

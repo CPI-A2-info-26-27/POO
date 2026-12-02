@@ -30,6 +30,7 @@ public:
     std::string symbol() const override;
 };
 
+// les etats partages, definis une seule fois
 extern const AliveState ALIVE_STATE;
 extern const DeadState  DEAD_STATE;
 extern const StoneState STONE_STATE;

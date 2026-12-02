@@ -6,6 +6,7 @@
 #include "cell.h"
 #include "rules.h"
 
+// declarations de la grille (le code est dans organism.cpp)
 class Organism {
 private:
     std::string name;

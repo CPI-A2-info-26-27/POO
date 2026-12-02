@@ -3,12 +3,14 @@
 
 #include <string>
 
+// classe abstraite pour l'etat d'une cellule, les 3 classes en dessous la redefinissent
 class CellState {
 public:
     virtual ~CellState() = default;
 
     virtual bool isAlive() const = 0;
 
+    // par defaut ce n'est pas une pierre, seule StoneState change ca
     virtual bool isStone() const {
         return false;
     }
@@ -38,6 +40,7 @@ public:
     }
 };
 
+// pierre = obstacle, elle est morte et ne bouge jamais
 class StoneState : public CellState {
 public:
     bool isAlive() const override {
@@ -53,6 +56,7 @@ public:
     }
 };
 
+// un seul objet par etat, toutes les cellules pointent dessus (pas besoin d'en recreer)
 inline const AliveState ALIVE_STATE;
 inline const DeadState  DEAD_STATE;
 inline const StoneState STONE_STATE;

@@ -5,14 +5,12 @@
 #include <vector>
 #include "screen.cpp"
 
-// Calcule où dessiner une grille de rows x cols dans une zone de l'écran :
-// la taille d'une case est la plus grande possible, et la grille est centrée.
-// Sert à la simulation, à l'éditeur et au replay.
+// calcule la taille des cases pour que la grille rentre dans l'ecran, centree
 class GridView {
 private:
     int rows, cols;
-    int cell;        // taille d'une case en pixels
-    int ox, oy;      // coin haut gauche de la grille
+    int cell;
+    int ox, oy;
 
 public:
     GridView(int rows, int cols, int x, int y, int w, int h) : rows(rows), cols(cols) {
@@ -21,11 +19,8 @@ public:
         oy = y + (h - rows * cell) / 2;
     }
 
-    // Fond et cadre de la grille.
     void drawBackground(Screen& s, bool toroidal) const {
         s.fillRect(ox, oy, cols * cell, rows * cell, cell >= 3 ? LIGHT : LIGHTEST);
-        // Cadre plein pour une grille normale, pointillé si elle est torique
-        // (les bords "communiquent").
         for (int x = ox - 1; x <= ox + cols * cell; x++)
             if (!toroidal || x % 2 == 0) {
                 s.setPixel(x, oy - 1, DARK);
@@ -38,19 +33,16 @@ public:
             }
     }
 
-    // Dessine une case. Si les cases sont assez grandes, on laisse 1 pixel
-    // d'écart pour voir le quadrillage.
     void drawCell(Screen& s, int row, int col, Shade shade) const {
         int size = cell >= 3 ? cell - 1 : cell;
         s.fillRect(ox + col * cell, oy + row * cell, size, size, shade);
     }
 
-    // Contour d'une case (pour le curseur de l'éditeur).
     void drawCursor(Screen& s, int row, int col, Shade shade) const {
         s.frameRect(ox + col * cell - 1, oy + row * cell - 1, cell + 1, cell + 1, shade);
     }
 
-    // Quelle case est sous le pixel (px, py) de l'écran ?
+    // pixel -> case (pour les clics dans l'editeur)
     bool cellAt(int px, int py, int& row, int& col) const {
         if (px < ox || py < oy)
             return false;
@@ -59,11 +51,6 @@ public:
         return row < rows && col < cols;
     }
 
-    // Dessine une génération complète.
-    // alive  : cases vivantes (une génération de l'historique d'Organism)
-    // stones : cases pierres
-    // before : génération précédente (ou nullptr) ; les cellules qui viennent de
-    //          mourir sont dessinées en vert pâle, ça laisse une "traînée" sympa.
     void drawGeneration(Screen& s, const std::vector<bool>& alive, const std::vector<bool>& stones,
                         const std::vector<bool>* before) const {
         for (int r = 0; r < rows; r++)

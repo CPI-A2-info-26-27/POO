@@ -12,23 +12,26 @@
 #include "cellstate.cpp"
 #include "rules.cpp"
 
+// la grille : elle cree les cellules, les relie entre elles et garde l'historique
 class Organism {
 private:
     std::string name;
     int length;
     int width;
     bool withStones;
-    bool toroidal = false;   // true : les bords se rejoignent (haut/bas, gauche/droite)
-    int alivePercent = 10;  // chance (en %) qu'une case soit vivante au départ
-    int stonePercent = 11;  // chance (en %) qu'une case soit une pierre (si withStones)
+    bool toroidal = false;
+    int alivePercent = 10;
+    int stonePercent = 11;
     std::vector<Cell*> grid;
     const Rules& rules;
     std::vector<std::vector<bool>> history;
 
+    // la grille est stockee dans un vector 1D, donc on convertit (ligne, colonne) en indice
     Cell* at(int row, int col) const {
         return grid[row * width + col];
     }
 
+    // on donne a chaque cellule ses 8 voisines (moins sur les bords si la grille n'est pas torique)
     void linkNeighbors(int row, int col) {
         for (int dr = -1; dr <= 1; ++dr)
             for (int dc = -1; dc <= 1; ++dc) {
@@ -37,7 +40,7 @@ private:
                 int r = row + dr;
                 int c = col + dc;
                 if (toroidal) {
-                    // On "replie" les coordonnées : -1 devient la dernière ligne, length devient 0...
+                    // en torique on fait le tour : -1 devient la derniere ligne
                     r = (r + length) % length;
                     c = (c + width) % width;
                     at(row, col)->addNeighbor(at(r, c));
@@ -47,6 +50,7 @@ private:
             }
     }
 
+    // supprime l'ancienne grille et en refait une avec les etats donnes
     void buildGrid(const std::vector<const CellState*>& states) {
         step = 0;
         for (Cell* c : grid)
@@ -75,6 +79,7 @@ public:
             delete c;
     }
 
+    // grille aleatoire (pierres et vivantes selon les pourcentages)
     void init_organism() {
         std::vector<const CellState*> states;
         for (int k = 0; k < length * width; k++) {
@@ -88,15 +93,13 @@ public:
         buildGrid(states);
     }
 
-    // Crée une grille aléatoire d'une nouvelle taille.
     void init_organism(int rows, int cols) {
         length = rows;
         width = cols;
         init_organism();
     }
 
-    // Crée la grille à partir de valeurs 0 (morte), 1 (vivante), 2 (pierre).
-    // Utilisé par l'éditeur de l'interface : on dessine, puis on lance.
+    // utilise par l'editeur de la gui : 0 morte, 1 vivante, 2 pierre
     void init_from_values(int rows, int cols, const std::vector<int>& values) {
         std::vector<const CellState*> states;
         for (int v : values) {
@@ -109,6 +112,8 @@ public:
         buildGrid(states);
     }
 
+    // lecture du fichier : la 1ere ligne c'est lignes colonnes, ensuite les 0/1/2
+    // si le fichier est mauvais on met le message dans error et on renvoie false
     bool init_from_file(const std::string& path, std::string& error) {
         std::ifstream file(path);
         if (!file) {
@@ -146,18 +151,18 @@ public:
             return false;
         }
 
+        // on ne touche a la grille qu'une fois tout le fichier lu
         length = rows;
         width = cols;
         buildGrid(states);
         return true;
     }
 
-    // À appeler avant de créer la grille (init_organism / init_from_file).
+    // a appeler avant de creer la grille sinon ca ne change rien
     void setToroidal(bool t) {
         toroidal = t;
     }
 
-    // Taux d'apparition en pourcentage (0 à 100), utilisés par init_organism().
     void setSpawnRates(int alivePct, int stonePct) {
         alivePercent = alivePct;
         stonePercent = stonePct;
@@ -171,7 +176,6 @@ public:
         withStones = s;
     }
 
-    // Lecture d'une case, pour l'affichage (l'interface ne modifie jamais la grille).
     bool isAliveAt(int row, int col) const {
         return at(row, col)->isAlive();
     }
@@ -196,6 +200,8 @@ public:
         return step;
     }
 
+    // deux boucles : d'abord tout le monde calcule, ensuite tout le monde change
+    // sinon les cellules verraient deja le nouvel etat de leurs voisines
     void nextstep() {
         step++;
         for (Cell* c : grid)
@@ -223,9 +229,7 @@ public:
         return stones;
     }
 
-    // Écrit la grille actuelle dans un fichier, au même format que l'entrée :
-    // "lignes colonnes" sur la première ligne, puis une ligne de 0/1/2 par rangée.
-    // Renvoie false si le fichier n'a pas pu être créé.
+    // meme format que les fichiers d'entree
     bool saveToFile(const std::string& path) const {
         std::ofstream file(path);
         if (!file)
@@ -234,9 +238,9 @@ public:
         file << length << ' ' << width << '\n';
         for (int row = 0; row < length; ++row) {
             for (int col = 0; col < width; ++col) {
-                int value = 0;                       // 0 = morte
-                if (isStoneAt(row, col))      value = 2;   // 2 = pierre
-                else if (isAliveAt(row, col)) value = 1;   // 1 = vivante
+                int value = 0;
+                if (isStoneAt(row, col))      value = 2;
+                else if (isAliveAt(row, col)) value = 1;
                 file << value;
                 if (col < width - 1)
                     file << ' ';
@@ -246,11 +250,13 @@ public:
         return true;
     }
 
+    // true si la grille actuelle existe deja dans l'historique (figee ou cycle)
     bool alreadySeen() const {
         auto last = history.end() - 1;
         return std::find(history.begin(), last, history[step]) != last;
     }
 
+    // affichage console avec les emojis
     void print() const {
         for (int row = 0; row < length; ++row) {
             for (int col = 0; col < width; ++col)

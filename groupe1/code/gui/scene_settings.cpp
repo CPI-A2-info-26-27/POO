@@ -6,7 +6,7 @@
 #include "scene.cpp"
 #include "settings.cpp"
 
-// Écran des réglages : haut/bas pour choisir une ligne, gauche/droite pour changer la valeur.
+// reglages : haut/bas pour choisir la ligne, gauche/droite pour changer la valeur
 class SettingsScene : public Scene {
 private:
     Settings& settings;
@@ -18,7 +18,6 @@ private:
         return std::max(lo, std::min(hi, v));
     }
 
-    // Modifie la ligne "selected" dans la direction dir (-1 ou +1).
     void change(int dir) {
         static const int LIMITS[] = {0, 100, 200, 500, 1000};
         switch (selected) {
@@ -96,9 +95,8 @@ public:
                 v = "<" + v + ">";
             s.drawText(W - 10 - PixelFont::textWidth(v), y, v, DARKEST);
         }
-        // Les cailloux n'ont de sens que si les pierres sont activées
         if (!settings.stones)
-            s.fillRect(10, 21 + 5 * 13 + 3, 140, 1, DARK);   // ligne barrée
+            s.fillRect(10, 21 + 5 * 13 + 3, 140, 1, DARK);
         s.drawTextCentered(H - 9, "B: RETOUR", DARK);
     }
 };

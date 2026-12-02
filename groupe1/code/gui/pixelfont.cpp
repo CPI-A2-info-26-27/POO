@@ -5,9 +5,7 @@
 #include <string>
 #include <vector>
 
-// Police "pixel" 5x7 dessinée à la main, comme sur les vieilles consoles.
-// Chaque lettre = 7 lignes de 5 caractères : '#' = pixel allumé, '.' = éteint.
-// Avantage : aucun fichier .ttf à fournir, et le rendu est vraiment rétro.
+// police pixel faite a la main, chaque lettre fait 5x7
 class PixelFont {
 private:
     std::map<char, std::vector<std::string>> glyphs;
@@ -69,7 +67,6 @@ public:
         glyphs[')'] = {".#...", "..#..", "...#.", "...#.", "...#.", "..#..", ".#..."};
     }
 
-    // Le pixel (x, y) de la lettre c est-il allumé ?
     bool isOn(char c, int x, int y) const {
         auto it = glyphs.find(c);
         if (it == glyphs.end())
@@ -77,7 +74,6 @@ public:
         return it->second[y][x] == '#';
     }
 
-    // Largeur en pixels d'un texte (1 pixel d'espace entre les lettres).
     static int textWidth(const std::string& text) {
         if (text.empty())
             return 0;

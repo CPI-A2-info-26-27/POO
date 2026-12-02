@@ -6,16 +6,13 @@
 #include "buttons.cpp"
 #include "screen.cpp"
 
-// Un bouton dessiné sur un écran tactile (le 2e écran de la DS).
-// Toucher la zone (cliquer avec la souris = le stylet) revient à appuyer sur "button".
 struct TouchButton {
     int x, y, w, h;
     std::string label;
     Button button;
 };
 
-// Un ensemble de boutons tactiles : on sait les dessiner et trouver
-// lequel est sous le stylet.
+// boutons dessines sur l'ecran tactile de la DS
 class TouchPad {
 private:
     std::vector<TouchButton> buttons;
@@ -34,7 +31,6 @@ public:
         }
     }
 
-    // Renvoie true (et le bouton) si le point (x, y) touche un bouton.
     bool hit(int x, int y, Button& result) const {
         for (const TouchButton& t : buttons)
             if (x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h) {

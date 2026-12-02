@@ -5,6 +5,7 @@
 #include "cellstate.cpp"
 #include "rules.cpp"
 
+// une case de la grille : son etat, l'etat d'apres et ses voisines
 class Cell {
 private:
     const CellState* state;
@@ -26,6 +27,7 @@ public:
         neighbors.push_back(c);
     }
 
+    // on compte les voisines vivantes puis on demande aux regles le prochain etat
     void computeNext(const Rules& rules) {
         int alive = 0;
         for (const Cell* n : neighbors)
@@ -34,6 +36,7 @@ public:
         nextState = rules.next(*state, alive);
     }
 
+    // appele seulement quand toutes les cellules ont calcule leur etat suivant
     void applyNext() {
         state = nextState;
     }

@@ -10,34 +10,25 @@
 #include "pixelfont.cpp"
 #include "screen.cpp"
 
-// Classe abstraite : une console (Game Boy, DS, Switch...).
-// Une console sait :
-//   - dessiner sa coque et y placer l'écran du jeu ;
-//   - dire quel bouton se trouve sous la souris.
-// Le jeu (les scènes) ne dépend jamais d'une console précise :
-// pour ajouter une console, on crée une nouvelle classe fille, sans rien
-// modifier d'autre (principe ouvert/fermé de SOLID).
+// classe abstraite : la coque de la console (boitier, boutons, place de l'ecran)
+// GameBoy, DS et Switch heritent de celle-ci
 class Console {
 protected:
-    std::set<Button> pressed;   // boutons actuellement enfoncés (pour l'animation)
+    std::set<Button> pressed;
     PixelFont font;
 
-    // --- Petits outils de dessin partagés par toutes les consoles ---
-
-    // Rectangle dont chaque coin a son propre arrondi
-    // (la Game Boy a un coin en bas à droite très arrondi).
     static sf::ConvexShape roundedRect(sf::FloatRect r, float tl, float tr, float br, float bl,
                                        sf::Color color) {
-        const int STEPS = 10;               // points par quart de cercle
+        const int STEPS = 10;
         const float PI = 3.14159265f;
         sf::ConvexShape shape;
         shape.setPointCount(4 * STEPS);
         struct Corner { float cx, cy, radius, startAngle; };
         Corner corners[4] = {
-            {r.left + tl,           r.top + tl,            tl, PI},          // haut gauche
-            {r.left + r.width - tr, r.top + tr,            tr, 1.5f * PI},   // haut droit
-            {r.left + r.width - br, r.top + r.height - br, br, 0.f},         // bas droit
-            {r.left + bl,           r.top + r.height - bl, bl, 0.5f * PI},   // bas gauche
+            {r.left + tl,           r.top + tl,            tl, PI},
+            {r.left + r.width - tr, r.top + tr,            tr, 1.5f * PI},
+            {r.left + r.width - br, r.top + r.height - br, br, 0.f},
+            {r.left + bl,           r.top + r.height - bl, bl, 0.5f * PI},
         };
         int k = 0;
         for (const Corner& c : corners)
@@ -49,7 +40,6 @@ protected:
         return shape;
     }
 
-    // "Gélule" (rectangle aux bouts ronds), éventuellement penchée : boutons Start/Select.
     static sf::ConvexShape capsule(sf::Vector2f center, float length, float thickness,
                                    float angleDeg, sf::Color color) {
         float r = thickness / 2;
@@ -59,13 +49,11 @@ protected:
         return shape;
     }
 
-    // Donne un dégradé vertical (couleur "top" en haut, "bottom" en bas) à une forme :
-    // on la découpe en triangles depuis son centre, et chaque sommet reçoit
-    // une couleur selon sa hauteur. Ça donne du relief sans aucune image.
+    // degrade de haut en bas pour le boitier
     static sf::VertexArray gradient(const sf::Shape& shape, sf::Color top, sf::Color bottom) {
         sf::FloatRect b = shape.getGlobalBounds();
         auto colorAt = [&](float y) {
-            float k = (y - b.top) / b.height;          // 0 en haut, 1 en bas
+            float k = (y - b.top) / b.height;
             return sf::Color(top.r + (bottom.r - top.r) * k, top.g + (bottom.g - top.g) * k,
                              top.b + (bottom.b - top.b) * k, top.a + (bottom.a - top.a) * k);
         };
@@ -91,7 +79,6 @@ protected:
 public:
     virtual ~Console() = default;
 
-    // Écrit du texte sur la coque avec la même police pixel que l'écran.
     void drawLabel(sf::RenderTarget& target, const std::string& text, sf::Vector2f pos,
                    float pixel, sf::Color color, bool centered = true) const {
         float width = PixelFont::textWidth(text) * pixel;
@@ -115,34 +102,25 @@ public:
 
     virtual std::string getName() const = 0;
 
-    // Taille totale du dessin de la console (la fenêtre s'adapte).
     virtual sf::Vector2f getSize() const = 0;
 
-    // Résolution de l'écran en pixels (160 x 144 pour la Game Boy).
     virtual sf::Vector2i getResolution() const = 0;
 
-    // Les 4 vraies couleurs de l'écran de cette console.
     virtual Palette getPalette() const = 0;
 
-    // Où l'écran est affiché dans la coque (position et taille).
     virtual sf::FloatRect getScreenArea() const = 0;
 
-    // Nombre d'écrans : 1 (Game Boy, Switch) ou 2 (DS).
     virtual int getScreenCount() const {
         return 1;
     }
 
-    // Où se trouve le 2e écran (seulement pour les consoles à 2 écrans).
     virtual sf::FloatRect getSecondScreenArea() const {
         return {0, 0, 0, 0};
     }
 
-    // Dessine la coque, les boutons et l'image des écrans
-    // (une console à un seul écran ignore "second").
     virtual void draw(sf::RenderTarget& target, const sf::Texture& screen,
                       const sf::Texture& second) const = 0;
 
-    // Quel bouton est sous le point p ? Renvoie false s'il n'y en a pas.
     virtual bool buttonAt(sf::Vector2f p, Button& result) const = 0;
 
     void press(Button b) {
@@ -157,7 +135,7 @@ public:
         return pressed.count(b) > 0;
     }
 
-    // Convertit un point de la fenêtre en pixel de l'écran (pour cliquer sur la grille).
+    // convertit un point de la fenetre en pixel de l'ecran
     bool screenPixelAt(sf::Vector2f p, int& x, int& y) const {
         sf::FloatRect area = getScreenArea();
         if (!area.contains(p))
@@ -168,7 +146,6 @@ public:
         return true;
     }
 
-    // Pareil pour le 2e écran (le stylet sur l'écran tactile de la DS).
     bool secondScreenPixelAt(sf::Vector2f p, int& x, int& y) const {
         sf::FloatRect area = getSecondScreenArea();
         if (getScreenCount() < 2 || !area.contains(p))
@@ -179,7 +156,6 @@ public:
         return true;
     }
 
-    // Affiche une image d'écran dans une zone de la coque, avec un fin cadre noir.
     void drawScreenImage(sf::RenderTarget& t, const sf::Texture& image, sf::FloatRect area,
                          sf::Color frame) const {
         sf::RectangleShape border({area.width + 4, area.height + 4});

@@ -5,9 +5,7 @@
 #include "scene.cpp"
 #include "settings.cpp"
 
-// Écran d'allumage : le logo descend du haut de l'écran, comme sur la vraie console.
-// Si un fichier a été donné en argument, la simulation démarre directement après
-// (l'énoncé demande que la simulation démarre au lancement du programme).
+// ecran d'allumage, le logo descend
 class BootScene : public Scene {
 private:
     Settings& settings;
@@ -23,7 +21,7 @@ private:
         if (game.loadFile(settings.filePath, error))
             return SceneId::Simulation;
         std::cerr << error << '\n';
-        fileError = true;          // on affiche l'erreur puis on va au menu
+        fileError = true;
         time = 0;
         settings.filePath.clear();
         return SceneId::None;
@@ -34,7 +32,7 @@ public:
 
     SceneId onButton(Button b) override {
         (void)b;
-        return fileError ? SceneId::Menu : finish();   // n'importe quel bouton passe l'intro
+        return fileError ? SceneId::Menu : finish();
     }
 
     SceneId update(float dt) override {
@@ -51,9 +49,8 @@ public:
             s.drawTextCentered(H / 2, "VOIR LE TERMINAL", DARK);
             return;
         }
-        // Le logo descend pendant 1,5 s puis s'arrête au milieu.
         float t = std::min(time / 1.5f, 1.f);
-        int y = (int)(-20 + t * (H / 2 - 2));   // de -20 à un peu au-dessus du milieu
+        int y = (int)(-20 + t * (H / 2 - 2));
         s.drawTextCentered(y, "CONWAY", DARKEST, 3);
         if (time > 1.6f)
             s.drawTextCentered(H / 2 + 12, "GAME OF LIFE", DARK);

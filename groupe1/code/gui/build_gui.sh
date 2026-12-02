@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# Compile l'interface graphique. Usage : ./build_gui.sh [run] [fichier.txt]
 set -e
 cd "$(dirname "$0")"
 
-# SFML installé à la main dans ~/.local/sfml-2.6 (sinon on utilise celui du système)
+# SFML installe dans ~/.local/sfml-2.6, sinon on prend celle du systeme
 SFML="$HOME/.local/sfml-2.6"
 FLAGS=""
 if [ -d "$SFML" ]; then

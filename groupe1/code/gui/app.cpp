@@ -15,29 +15,26 @@
 #include "scene_settings.cpp"
 #include "scene_simulation.cpp"
 
-// L'application : la fenêtre, la boucle principale et le changement de scène.
-// Elle relie trois choses qui ne se connaissent pas entre elles :
-//   la Console (le dessin de la coque), la Scene (l'écran du jeu) et le Game (la logique).
+// l'application : fenetre, boucle principale, console et scene actuelles
 class App {
 private:
     std::unique_ptr<Console> console;
-    int consoleIndex = 0;             // position de la console actuelle dans la liste
+    int consoleIndex = 0;
     Settings settings;
     Game game;
-    Screen screen;                    // écran principal (celui du haut sur la DS)
-    Screen second;                    // 2e écran : l'écran tactile de la DS
+    Screen screen;
+    Screen second;
     std::unique_ptr<Scene> scene;
-    ConsolePicker picker;             // écran de choix de la console au lancement
-    bool picking = true;              // true tant que la console n'est pas choisie
-    bool fullscreen = true;           // plein écran au lancement (F11 pour passer en fenêtre)
+    ConsolePicker picker;
+    bool picking = true;
+    bool fullscreen = true;
     sf::RenderWindow window;
     bool mouseButtonDown = false;
-    Button mouseButton = Button::A;   // bouton de la console enfoncé à la souris
-    // Direction tenue sur le stick de la manette : [0] = horizontale, [1] = verticale
+    Button mouseButton = Button::A;
     bool stickHeld[2] = {false, false};
     Button stickButton[2] = {Button::Left, Button::Up};
 
-    // "Fabrique" : crée la scène demandée.
+    // fabrique des scenes
     std::unique_ptr<Scene> makeScene(SceneId id) {
         switch (id) {
             case SceneId::Menu:       return std::make_unique<MenuScene>(settings, game);
@@ -58,21 +55,18 @@ private:
         }
     }
 
-    // Prépare l'écran, la scène et la fenêtre pour la console actuelle.
     void applyConsole() {
         screen.configure(console->getResolution(), console->getPalette());
         second.configure(console->getResolution(), console->getPalette());
         if (scene)
             scene->setScreenSize(screen.width(), screen.height());
 
-        // Taille de la fenêtre : celle de la console, réduite si l'écran est trop petit.
         resizeWindow(console->getSize());
         window.setTitle("Conway " + console->getName() + " - Jeu de la vie");
     }
 
-    // Donne à la fenêtre la taille du dessin, réduite si l'écran du PC est trop petit.
     void resizeWindow(sf::Vector2f size) {
-        if (fullscreen) {             // en plein écran, la fenêtre garde la taille de l'écran
+        if (fullscreen) {
             fitView();
             return;
         }
@@ -82,7 +76,6 @@ private:
         fitView();
     }
 
-    // Le joueur a validé une console sur l'écran de choix : on l'allume.
     void choose(int index) {
         consoleIndex = index;
         console = makeConsole(index);
@@ -91,11 +84,8 @@ private:
         goTo(SceneId::Boot);
     }
 
-    // Événements pendant l'écran de choix de la console.
-    // Un bouton est appuyé (au clavier ou à la manette).
     void pressButton(Button b) {
         if (picking) {
-            // Écran de choix : gauche / droite pour choisir, A ou START pour allumer
             if (b == Button::Left)
                 picker.move(-1);
             else if (b == Button::Right)
@@ -124,8 +114,6 @@ private:
         }
     }
 
-    // Touche TAB : on passe à la console suivante. La partie (game) et l'écran
-    // en cours (scene) sont gardés : seule la console change autour.
     void switchConsole() {
         consoleIndex = (consoleIndex + 1) % CONSOLE_COUNT;
         console = makeConsole(consoleIndex);
@@ -133,7 +121,7 @@ private:
         applyConsole();
     }
 
-    // Clavier -> bouton de console. Renvoie false si la touche ne sert à rien.
+    // clavier -> bouton de la console
     static bool keyToButton(sf::Keyboard::Key key, Button& b) {
         switch (key) {
             case sf::Keyboard::Up:        b = Button::Up; return true;
@@ -144,7 +132,7 @@ private:
             case sf::Keyboard::Space:     b = Button::A; return true;
             case sf::Keyboard::C:
             case sf::Keyboard::BackSpace: b = Button::B; return true;
-            case sf::Keyboard::V:         b = Button::X; return true;   // X et Y : DS
+            case sf::Keyboard::V:         b = Button::X; return true;
             case sf::Keyboard::B:         b = Button::Y; return true;
             case sf::Keyboard::Enter:     b = Button::Start; return true;
             case sf::Keyboard::LShift:
@@ -153,19 +141,15 @@ private:
         }
     }
 
-    // ----- Manette branchée au PC (Joy-Con en Bluetooth, ou n'importe quelle manette) -----
-
-    // Numéro de bouton de la manette -> bouton de console.
-    // Les numéros changent d'une manette à l'autre : chaque appui est affiché
-    // dans le terminal, ce qui permet d'ajuster ce tableau avec la vraie Joy-Con.
+    // numeros des boutons de la manette, a ajuster si besoin (ils s'affichent dans le terminal)
     static bool joystickToButton(unsigned number, Button& b) {
         switch (number) {
             case 0:  b = Button::A; return true;
             case 1:  b = Button::X; return true;
             case 2:  b = Button::B; return true;
             case 3:  b = Button::Y; return true;
-            case 8:  b = Button::Select; return true;   // bouton "-"
-            case 9:  b = Button::Start; return true;    // bouton "+"
+            case 8:  b = Button::Select; return true;
+            case 9:  b = Button::Start; return true;
             default: return false;
         }
     }
@@ -182,17 +166,15 @@ private:
                 releaseButton(b);
         }
         else if (e.type == sf::Event::JoystickMoved) {
-            // Le stick (ou la croix) envoie une position entre -100 et 100 sur chaque axe.
             sf::Joystick::Axis axis = e.joystickMove.axis;
             float value = e.joystickMove.position;
-            int k;                                  // 0 = horizontal, 1 = vertical
+            int k;
             if (axis == sf::Joystick::X || axis == sf::Joystick::PovX)
                 k = 0;
             else if (axis == sf::Joystick::Y || axis == sf::Joystick::PovY)
                 k = 1;
             else
                 return;
-            // Stick revenu au centre : on relâche la direction tenue
             if (std::abs(value) < 30) {
                 if (stickHeld[k])
                     releaseButton(stickButton[k]);
@@ -202,7 +184,7 @@ private:
             Button dir = k == 0 ? (value < 0 ? Button::Left : Button::Right)
                                 : (value < 0 ? Button::Up : Button::Down);
             if (stickHeld[k] && stickButton[k] == dir)
-                return;                             // déjà appuyé : on ne répète pas
+                return;
             if (stickHeld[k])
                 releaseButton(stickButton[k]);
             stickHeld[k] = true;
@@ -219,7 +201,7 @@ private:
         else if (e.type == sf::Event::Resized)
             fitView();
         else if (e.type == sf::Event::KeyPressed && e.key.code == sf::Keyboard::F11) {
-            fullscreen = !fullscreen;  // F11 : plein écran <-> fenêtre
+            fullscreen = !fullscreen;
             mouseButtonDown = false;
             createWindow();
         }
@@ -235,7 +217,6 @@ private:
         else if (e.type == sf::Event::KeyReleased && keyToButton(e.key.code, b))
             releaseButton(b);
         else if (e.type == sf::Event::MouseButtonPressed && e.mouseButton.button == sf::Mouse::Left) {
-            // On convertit la position en pixels de la fenêtre en coordonnées de la console
             sf::Vector2f p = window.mapPixelToCoords({e.mouseButton.x, e.mouseButton.y});
             int sx, sy;
             if (console->buttonAt(p, b)) {
@@ -246,7 +227,7 @@ private:
             }
             else if (console->screenPixelAt(p, sx, sy))
                 goTo(scene->onScreenClick(sx, sy));
-            else if (console->secondScreenPixelAt(p, sx, sy))   // le stylet sur l'écran tactile
+            else if (console->secondScreenPixelAt(p, sx, sy))
                 goTo(scene->onSecondScreenClick(sx, sy));
         }
         else if (e.type == sf::Event::MouseButtonReleased && mouseButtonDown) {
@@ -255,8 +236,6 @@ private:
         }
     }
 
-    // Garde les proportions de la console quand on redimensionne la fenêtre
-    // (bandes noires sur les côtés si besoin).
     void fitView() {
         sf::Vector2f size = picking ? picker.getSize() : console->getSize();
         sf::Vector2u win = window.getSize();
@@ -268,8 +247,6 @@ private:
         window.setView(view);
     }
 
-    // Crée (ou recrée) la fenêtre : en plein écran, ou en fenêtre normale.
-    // Dans les deux cas, fitView centre la console sans la déformer.
     void createWindow() {
         sf::Vector2f size = picking ? picker.getSize() : console->getSize();
         if (fullscreen)
@@ -283,10 +260,10 @@ private:
 
 public:
     explicit App(const Settings& s) : console(makeConsole(0)), settings(s) {
-        createWindow();               // on commence par l'écran de choix de la console
+        createWindow();
     }
 
-    // La boucle principale : événements -> mise à jour -> dessin, 60 fois par seconde.
+    // boucle principale : evenements, update de la scene, puis dessin
     void run() {
         sf::Clock clock;
         while (window.isOpen()) {

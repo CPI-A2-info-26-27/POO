@@ -4,32 +4,27 @@
 #include <map>
 #include "console.cpp"
 
-// La première console : une Game Boy classique, dessinée uniquement avec des
-// formes SFML (aucune image à charger).
+// la Game Boy, ecran 160x144 en 4 verts
 class GameBoy : public Console {
 private:
-    // Couleurs de la coque
     const sf::Color body{200, 200, 192};
     const sf::Color bodyShadow{0, 0, 0, 70};
     const sf::Color groove{170, 170, 162};
     const sf::Color bezel{86, 86, 104};
     const sf::Color dark{32, 32, 38};
-    const sf::Color berry{150, 30, 85};          // boutons A et B
-    const sf::Color navy{44, 52, 140};           // textes
-    const sf::Color rubber{125, 125, 135};       // Start / Select
-    const sf::Color hint{130, 130, 150};         // rappel des touches du clavier
+    const sf::Color berry{150, 30, 85};
+    const sf::Color navy{44, 52, 140};
+    const sf::Color rubber{125, 125, 135};
+    const sf::Color hint{130, 130, 150};
 
-    // Position des éléments
     const sf::Vector2f dpadCenter{130, 545};
     const sf::Vector2f aCenter{440, 515};
     const sf::Vector2f bCenter{365, 550};
     const sf::Vector2f selectCenter{215, 650};
     const sf::Vector2f startCenter{300, 650};
 
-    // Zones cliquables de chaque bouton
     std::map<Button, sf::FloatRect> hitboxes;
 
-    // Les boutons enfoncés sont dessinés 2 pixels plus bas et plus foncés.
     sf::Vector2f offset(Button b) const {
         return isPressed(b) ? sf::Vector2f(0, 2) : sf::Vector2f(0, 0);
     }
@@ -45,7 +40,6 @@ private:
         sf::ConvexShape shadow = roundedRect({r.left + 6, r.top + 8, r.width, r.height}, 16, 16, 80, 16, bodyShadow);
         t.draw(shadow);
         t.draw(roundedRect(r, 16, 16, 80, 16, body));
-        // Rainures du haut
         sf::RectangleShape line({480, 2});
         line.setFillColor(groove);
         line.setPosition(20, 42);
@@ -62,7 +56,6 @@ private:
     void drawBezel(sf::RenderTarget& t, const sf::Texture& screen) const {
         t.draw(roundedRect({50, 58, 420, 344}, 10, 10, 46, 10, bezel));
 
-        // Bandeau du haut : deux traits de couleur et le titre au milieu
         sf::RectangleShape stripe({120, 2});
         stripe.setFillColor(sf::Color(150, 30, 85));
         stripe.setPosition(64, 70);
@@ -76,17 +69,15 @@ private:
         t.draw(stripe);
         drawLabel(t, "DOT MATRIX LIFE", {260, 69}, 1.f, sf::Color(190, 190, 200));
 
-        // Voyant de batterie
         t.draw(circle({74, 200}, 5, sf::Color(230, 30, 40)));
         t.draw(circle({74, 200}, 2, sf::Color(255, 150, 150)));
         drawLabel(t, "POWER", {74, 212}, 1.f, sf::Color(190, 190, 200));
 
-        // L'écran lui-même, avec un fin cadre sombre
         drawScreenImage(t, screen, getScreenArea(), sf::Color(20, 40, 20));
     }
 
     void drawDpad(sf::RenderTarget& t) const {
-        t.draw(circle(dpadCenter, 62, sf::Color(186, 186, 178)));   // creux autour de la croix
+        t.draw(circle(dpadCenter, 62, sf::Color(186, 186, 178)));
         const float arm = 36, len = 108;
         sf::RectangleShape h({len, arm}), v({arm, len});
         h.setFillColor(dark);
@@ -95,7 +86,6 @@ private:
         v.setPosition(dpadCenter.x - arm / 2, dpadCenter.y - len / 2);
         t.draw(h);
         t.draw(v);
-        // Chaque direction enfoncée s'éclaircit légèrement
         const Button dirs[4] = {Button::Up, Button::Down, Button::Left, Button::Right};
         for (Button b : dirs)
             if (isPressed(b)) {
@@ -110,9 +100,9 @@ private:
     }
 
     void drawRoundButton(sf::RenderTarget& t, Button b, sf::Vector2f c, const std::string& label) const {
-        t.draw(circle(c + sf::Vector2f(0, 3), 28, sf::Color(110, 20, 60)));    // ombre
+        t.draw(circle(c + sf::Vector2f(0, 3), 28, sf::Color(110, 20, 60)));
         t.draw(circle(c + offset(b), 28, shade(berry, b)));
-        t.draw(circle(c + offset(b) + sf::Vector2f(-8, -9), 7, sf::Color(185, 70, 120)));  // reflet
+        t.draw(circle(c + offset(b) + sf::Vector2f(-8, -9), 7, sf::Color(185, 70, 120)));
         drawLabel(t, label, {c.x, c.y + 38}, 2.f, navy);
         drawLabel(t, b == Button::A ? "(X)" : "(C)", {c.x, c.y + 58}, 1.f, hint);
     }
@@ -158,17 +148,16 @@ public:
     }
 
     sf::Vector2i getResolution() const override {
-        return {160, 144};            // la vraie résolution de la Game Boy
+        return {160, 144};
     }
 
     Palette getPalette() const override {
-        // Les 4 verts de l'écran d'origine, du plus clair au plus foncé.
         return {{sf::Color(155, 188, 15), sf::Color(139, 172, 15),
                  sf::Color(48, 98, 48), sf::Color(15, 56, 15)}};
     }
 
     sf::FloatRect getScreenArea() const override {
-        return {100, 88, 320, 288};   // écran 160x144 agrandi 2 fois
+        return {100, 88, 320, 288};
     }
 
     void draw(sf::RenderTarget& t, const sf::Texture& screen, const sf::Texture&) const override {

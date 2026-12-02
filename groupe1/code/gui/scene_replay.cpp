@@ -6,14 +6,11 @@
 #include "scene.cpp"
 #include "settings.cpp"
 
-// Replay : on revoit n'importe quelle génération grâce à l'historique d'Organism.
-//   GAUCHE/DROITE : reculer / avancer du pas choisi
-//   HAUT/BAS      : changer le pas (1, 10, 50, 100)
-//   A             : lecture automatique     B : retour au menu
+// replay : on revoit les generations depuis l'historique (pas de 1, 10, 50 ou 100)
 class ReplayScene : public Scene {
 private:
     Game& game;
-    int generation;               // génération affichée
+    int generation;
     int stepIndex = 0;
     bool playing = false;
     float clock = 0;
@@ -45,7 +42,7 @@ public:
             case Button::Start:
                 playing = !playing;
                 if (playing && generation == last())
-                    generation = 0;           // relance depuis le début
+                    generation = 0;
                 break;
             case Button::B:     return SceneId::Menu;
             default: break;
@@ -73,7 +70,6 @@ public:
         view.drawBackground(s, o.isToroidal());
         view.drawGeneration(s, o.getGrid(generation), o.getStones(), nullptr);
 
-        // Frise du temps : la partie remplie montre où on en est
         int width = last() > 0 ? generation * (W - 4) / last() : W - 4;
         s.frameRect(1, H - 16, W - 2, 4, DARK);
         s.fillRect(2, H - 15, width, 2, DARKEST);

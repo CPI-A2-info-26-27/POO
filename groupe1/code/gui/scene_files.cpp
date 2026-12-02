@@ -10,28 +10,26 @@
 #include "scene.cpp"
 #include "settings.cpp"
 
-// Écran "FICHIER" : liste les grilles .txt du dossier "exemples".
-//   HAUT/BAS : choisir un fichier     A ou START : lancer     B : retour au menu
+// liste les fichiers du dossier exemples
 class FilesScene : public Scene {
 private:
     Settings& settings;
     Game& game;
-    std::vector<std::string> paths;   // chemins complets, ex : "exemples/pulsar.txt"
+    std::vector<std::string> paths;
     int selected = 0;
     float time = 0;
-    float message = 0;                // durée restante du message d'erreur
-    static const int VISIBLE = 7;     // nombre de lignes affichées à la fois
+    float message = 0;
+    static const int VISIBLE = 7;
 
-    // Cherche tous les fichiers .txt du dossier, triés par nom.
+    // on ne garde que les .txt
     void scanFolder(const std::string& folder) {
-        std::error_code ec;           // pas d'exception si le dossier n'existe pas
+        std::error_code ec;
         for (const auto& entry : std::filesystem::directory_iterator(folder, ec))
             if (entry.is_regular_file() && entry.path().extension() == ".txt")
                 paths.push_back(entry.path().string());
         std::sort(paths.begin(), paths.end());
     }
 
-    // "exemples/pulsar.txt" -> "PULSAR" (la police n'a que des majuscules).
     static std::string displayName(const std::string& path) {
         std::string name = std::filesystem::path(path).stem().string();
         for (char& c : name) {
@@ -39,12 +37,11 @@ private:
             if (!std::isalnum((unsigned char)c))
                 c = ' ';
         }
-        return name.substr(0, 16);    // 16 caractères max pour tenir dans l'écran
+        return name.substr(0, 16);
     }
 
 public:
     FilesScene(Settings& s, Game& g) : settings(s), game(g) {
-        // Le fichier donné au lancement (glisser-déposer) apparaît en premier.
         if (!settings.filePath.empty())
             paths.push_back(settings.filePath);
         scanFolder("exemples");
@@ -63,7 +60,7 @@ public:
             selected = (selected + 1) % count;
         else if (b == Button::A || b == Button::Start) {
             settings.applyTo(game);
-            game.getOrganism().setStones(true);   // les pierres (2) du fichier sont gardées
+            game.getOrganism().setStones(true);
             std::string error;
             if (game.loadFile(paths[selected], error))
                 return SceneId::Simulation;
@@ -87,7 +84,6 @@ public:
             s.drawTextCentered(H / 2 - 12, "AUCUN FICHIER", DARKEST);
             s.drawTextCentered(H / 2 + 2, "DANS EXEMPLES", DARK);
         } else {
-            // On fait défiler la liste pour que la ligne choisie reste visible.
             int first = std::max(0, std::min(selected - VISIBLE / 2, (int)paths.size() - VISIBLE));
             for (int k = 0; k < VISIBLE && first + k < (int)paths.size(); k++) {
                 int index = first + k;

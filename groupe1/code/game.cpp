@@ -5,23 +5,21 @@
 #include <vector>
 #include "organism.cpp"
 
-// Le "Jeu" : il pilote une partie.
-// - Organism = la grille et ses cellules (le "quoi")
-// - Game     = le déroulement de la partie (le "quand s'arrêter")
-// L'interface graphique et le mode console passent tous les deux par Game.
+// Game gere la partie : avancer et savoir quand s'arreter
+// Organism c'est juste la grille
 class Game {
 private:
-    Rules rules;      // déclaré AVANT organism : il doit exister quand organism est construit
+    // rules doit etre declare avant organism car organism en garde une reference
+    Rules rules;
     Organism organism;
-    int maxSteps = 0;       // 0 = pas de limite
-    bool stable = false;    // true quand la grille revient dans un état déjà vu
-    int period = 0;         // 1 = figée, 2 ou plus = cycle (oscillateur)
-    bool ignoreCycles = false;  // le joueur a choisi de continuer malgré tout
+    int maxSteps = 0;
+    bool stable = false;
+    int period = 0;
+    bool ignoreCycles = false;
 
 public:
     Game() : organism("partie", 1, 1, rules) {}
 
-    // Accès à la grille (réglages avant création, puis lecture pour l'affichage).
     Organism& getOrganism() {
         return organism;
     }
@@ -55,13 +53,13 @@ public:
         ignoreCycles = false;
     }
 
-    // Continuer la simulation même si un cycle a été détecté (ex : un pulsar).
+    // pour continuer meme si on a detecte un cycle (ex le pulsar)
     void keepGoing() {
         stable = false;
         ignoreCycles = true;
     }
 
-    // Avance d'une génération. Renvoie false si la partie était déjà finie.
+    // renvoie false si la partie etait deja finie
     bool step() {
         if (isFinished())
             return false;
@@ -73,7 +71,7 @@ public:
         return true;
     }
 
-    // Nombre de générations entre deux états identiques.
+    // on cherche depuis combien de generations la grille n'avait pas ete la meme
     int computePeriod() const {
         int now = organism.getStep();
         for (int s = now - 1; s >= 0; s--)
@@ -90,6 +88,7 @@ public:
         return period;
     }
 
+    // maxSteps a 0 = pas de limite
     bool isFinished() const {
         return stable || (maxSteps > 0 && organism.getStep() >= maxSteps);
     }

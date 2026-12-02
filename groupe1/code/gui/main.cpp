@@ -1,11 +1,8 @@
-// Interface graphique du jeu de la vie : "Conway Boy".
-// Utilisation : ./gameboy [fichier_grille.txt]
-// Si un fichier est donné, la simulation démarre directement avec cette grille.
-
 #include <cstdlib>
 #include <ctime>
 #include "app.cpp"
 
+// lance l'interface, on peut passer un fichier en argument pour demarrer direct dessus
 int main(int argc, char* argv[])
 {
     std::srand((unsigned)std::time(nullptr));

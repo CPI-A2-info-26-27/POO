@@ -8,21 +8,16 @@
 #include <string>
 #include "../gui/pixelfont.cpp"
 
-// Petits outils de dessin pour les écrans d'accueil de la V2.
-// Les accueils sont dessinés en haute définition (1280 x 720), avec une vraie
-// police d'écriture, pour ressembler à l'écran d'une vraie console moderne.
 namespace ui {
-
-// La police est chargée une seule fois, depuis les polices déjà installées
-// sur le PC (aucun fichier de police à fournir avec le projet).
+// petites fonctions de dessin utilisees par les accueils
 inline sf::Font& font() {
     static sf::Font f;
     static bool loaded = false;
     if (!loaded) {
         const char* paths[] = {
-            "C:/Windows/Fonts/segoeui.ttf",                          // Windows
+            "C:/Windows/Fonts/segoeui.ttf",
             "C:/Windows/Fonts/arial.ttf",
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",       // Linux
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
             "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
         };
         for (const char* p : paths)
@@ -33,10 +28,8 @@ inline sf::Font& font() {
     return f;
 }
 
-// Alignement d'un texte par rapport au point donné.
 enum class Align { Left, Center, Right };
 
-// Écrit un texte (accents acceptés : la chaîne est en UTF-8).
 inline void text(sf::RenderTarget& t, const std::string& str, sf::Vector2f pos, unsigned size,
                  sf::Color color, Align align = Align::Left) {
     sf::Text txt(sf::String::fromUtf8(str.begin(), str.end()), font(), size);
@@ -50,7 +43,6 @@ inline void text(sf::RenderTarget& t, const std::string& str, sf::Vector2f pos, 
     t.draw(txt);
 }
 
-// Rectangle aux coins arrondis (même rayon pour les 4 coins).
 inline sf::ConvexShape roundRect(sf::FloatRect r, float radius, sf::Color color) {
     const int STEPS = 8;
     const float PI = 3.14159265f;
@@ -78,7 +70,6 @@ inline sf::CircleShape circle(sf::Vector2f center, float radius, sf::Color color
     return c;
 }
 
-// Rectangle plein sans arrondi.
 inline void fill(sf::RenderTarget& t, sf::FloatRect r, sf::Color color) {
     sf::RectangleShape s({r.width, r.height});
     s.setPosition(r.left, r.top);
@@ -86,20 +77,18 @@ inline void fill(sf::RenderTarget& t, sf::FloatRect r, sf::Color color) {
     t.draw(s);
 }
 
-// Courbe "douce" : 0 -> 1 en ralentissant à la fin (animations plus naturelles).
+// pour que les animations ralentissent a la fin
 inline float easeOut(float k) {
     if (k <= 0) return 0;
     if (k >= 1) return 1;
     return 1 - (1 - k) * (1 - k) * (1 - k);
 }
 
-// Couleur avec une transparence (alpha entre 0 et 1).
 inline sf::Color withAlpha(sf::Color c, float alpha) {
     c.a = (sf::Uint8)(255 * std::max(0.f, std::min(1.f, alpha)));
     return c;
 }
 
-// Heure actuelle du PC, au format "22:15".
 inline std::string clockText() {
     std::time_t now = std::time(nullptr);
     std::tm* tm = std::localtime(&now);
@@ -108,7 +97,6 @@ inline std::string clockText() {
     return buf;
 }
 
-// Date du jour en français, par exemple "lun. 30 nov.".
 inline std::string dateText() {
     static const char* days[7] = {"dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."};
     static const char* months[12] = {"janv.", "févr.", "mars", "avr.", "mai", "juin",
@@ -118,7 +106,6 @@ inline std::string dateText() {
     return std::string(days[tm->tm_wday]) + " " + std::to_string(tm->tm_mday) + " " + months[tm->tm_mon];
 }
 
-// Icône de batterie (presque pleine), à partir de son coin haut gauche.
 inline void battery(sf::RenderTarget& t, sf::Vector2f p, sf::Color color) {
     sf::RectangleShape body({34, 17});
     body.setPosition(p);
@@ -126,11 +113,10 @@ inline void battery(sf::RenderTarget& t, sf::Vector2f p, sf::Color color) {
     body.setOutlineColor(color);
     body.setOutlineThickness(2);
     t.draw(body);
-    fill(t, {p.x + 35, p.y + 5, 3, 7}, color);           // le petit bout
-    fill(t, {p.x + 3, p.y + 3, 24, 11}, color);           // le niveau
+    fill(t, {p.x + 35, p.y + 5, 3, 7}, color);
+    fill(t, {p.x + 3, p.y + 3, 24, 11}, color);
 }
 
-// Icône Wi-Fi : 3 arcs au-dessus d'un point.
 inline void wifi(sf::RenderTarget& t, sf::Vector2f c, sf::Color color) {
     const float PI = 3.14159265f;
     for (int k = 1; k <= 3; k++) {
@@ -147,7 +133,6 @@ inline void wifi(sf::RenderTarget& t, sf::Vector2f c, sf::Color color) {
     t.draw(circle(c + sf::Vector2f(0, -1), 2, color));
 }
 
-// Texte avec la police pixel de la V1 (pour l'écran de la Game Boy et la coque).
 inline void pixelText(sf::RenderTarget& t, const std::string& str, sf::Vector2f pos, float pixel,
                       sf::Color color, bool centered = true) {
     static PixelFont font;
@@ -168,7 +153,6 @@ inline void pixelText(sf::RenderTarget& t, const std::string& str, sf::Vector2f 
     }
     t.draw(quads);
 }
-
-}  // namespace ui
+}
 
 #endif

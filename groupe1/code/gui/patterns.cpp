@@ -4,8 +4,7 @@
 #include <string>
 #include <vector>
 
-// Motifs prédéfinis que l'on peut poser dans l'éditeur.
-// Même principe que la police : '#' = cellule vivante, '.' = vide.
+// un motif de l'editeur (planeur, pulsar...) : son nom et ses cases vivantes
 struct Pattern {
     std::string name;
     std::vector<std::string> rows;

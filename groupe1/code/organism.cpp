@@ -64,17 +64,11 @@ private:
         saveGrid();
     }
 
-    int step;
-
 public:
+    int step;
 
     Organism(const std::string& n, int l, int w, const Rules& r, bool useStones = false)
         : name(n), length(l), width(w), withStones(useStones), rules(r), step(0) {}
-
-    // Organism possède ses cellules (new/delete) : on interdit la copie,
-    // sinon deux Organism supprimeraient les mêmes cellules.
-    Organism(const Organism&) = delete;
-    Organism& operator=(const Organism&) = delete;
 
     ~Organism() {
         for (Cell* c : grid)
@@ -175,10 +169,6 @@ public:
 
     void setStones(bool s) {
         withStones = s;
-    }
-
-    bool hasStones() const {
-        return withStones;
     }
 
     // Lecture d'une case, pour l'affichage (l'interface ne modifie jamais la grille).

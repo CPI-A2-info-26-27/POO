@@ -11,7 +11,7 @@
 // L'interface graphique et le mode console passent tous les deux par Game.
 class Game {
 private:
-    ConwayRules rules;      // déclaré AVANT organism : il doit exister quand organism est construit
+    Rules rules;      // déclaré AVANT organism : il doit exister quand organism est construit
     Organism organism;
     int maxSteps = 0;       // 0 = pas de limite
     bool stable = false;    // true quand la grille revient dans un état déjà vu

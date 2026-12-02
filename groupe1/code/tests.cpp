@@ -55,7 +55,7 @@ bool gridAfter(int rows, int cols, const std::vector<int>& start, int n,
 
 // Version "fichiers" : même format que l'entrée du programme (ex : gen_10.txt).
 bool gridAfterFile(const std::string& startFile, int n, const std::string& expectedFile) {
-    ConwayRules rules;
+    Rules rules;
     Organism start("depart", 1, 1, rules, true);
     Organism expected("attendu", 1, 1, rules, true);
     std::string error;
@@ -68,9 +68,9 @@ bool gridAfterFile(const std::string& startFile, int n, const std::string& expec
     return currentValues(start) == currentValues(expected);
 }
 
-// 1. Les règles de Conway, testées directement sur ConwayRules.
+// 1. Les règles de Conway, testées directement sur Rules.
 void testRules() {
-    ConwayRules rules;
+    Rules rules;
     check(rules.next(DEAD_STATE, 3)  == &ALIVE_STATE, "regles : une morte avec 3 voisines nait");
     check(rules.next(DEAD_STATE, 2)  == &DEAD_STATE,  "regles : une morte avec 2 voisines reste morte");
     check(rules.next(ALIVE_STATE, 2) == &ALIVE_STATE, "regles : une vivante avec 2 voisines survit");
@@ -175,7 +175,7 @@ void testStones() {
 // 7. Fichiers : un fichier absent donne une erreur, et une grille
 //    sauvegardee puis rechargee est identique.
 void testFiles() {
-    ConwayRules rules;
+    Rules rules;
     Organism o("test", 1, 1, rules);
     std::string error;
     check(!o.init_from_file("fichier_qui_n_existe_pas.txt", error) && !error.empty(),

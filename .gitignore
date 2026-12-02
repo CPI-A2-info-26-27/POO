@@ -1,9 +1,2 @@
 groupe1/codetemp
-groupe1/code/life
-groupe1/code/gameboy
-groupe1/code/*.exe
-groupe1/code/*.dll
-groupe1/code/**/*_out/
-groupe1/code/*_out/
-groupe1/code/tests
 groupe1/explications.md

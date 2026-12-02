@@ -108,7 +108,7 @@ public:
             sf::Color nameColor = k == selected ? sf::Color(250, 210, 60) : sf::Color(160, 160, 175);
             any.drawLabel(t, c.getName(), {r.left + r.width / 2, r.top + r.height + 20}, 3.f, nameColor);
         }
-        any.drawLabel(t, "FLECHES OU CLIC : CHOISIR    ENTREE : ALLUMER    F11 : PLEIN ECRAN    ECHAP : QUITTER",
+        any.drawLabel(t, "FLECHES OU CLIC : CHOISIR    ENTREE : ALLUMER    P / F11 : PLEIN ECRAN    ECHAP : QUITTER",
                       {getSize().x / 2, getSize().y - 30}, 2.f, sf::Color(130, 130, 145));
     }
 };

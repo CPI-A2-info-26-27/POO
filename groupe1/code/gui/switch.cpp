@@ -227,7 +227,7 @@ public:
         drawRightJoyCon(t);
         drawTablet(t, screen);
         // Les touches générales, sous la console
-        drawLabel(t, "TAB : CHANGER DE CONSOLE      F11 : PLEIN ECRAN      ECHAP : QUITTER",
+        drawLabel(t, "TAB : CHANGER DE CONSOLE      P / F11 : PLEIN ECRAN      ECHAP : QUITTER",
                   {660, 668}, 1.5f, sf::Color(120, 120, 135));
     }
 

@@ -1,7 +1,7 @@
 // Jeu de la vie - version ARCADE (SFML 2.6)
 // La logique du jeu (Organism, Cell, Rules...) est dans JDLV.cpp : ce fichier ne contient que l'interface.
 // Style borne d'arcade : police pixel dessinée à la main, néons, effet écran CRT, petits sons 8 bits.
-// Compilation : build_arcade.bat (crée le dossier arcade/ avec le .exe et les DLL nécessaires) - dossier V3
+// Compilation : build_arcade.bat (crée le dossier arcade/ avec le .exe et les DLL nécessaires) - dossier Version_Finale_IA
 
 #include "JDLV.cpp"
 

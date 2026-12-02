@@ -55,6 +55,12 @@ private:
     // Direction tenue sur le stick de la manette : [0] = horizontale, [1] = verticale
     bool stickHeld[2] = {false, false};
     Button stickButton[2] = {Button::Left, Button::Up};
+    float stickTime[2] = {0, 0};      // V3 : depuis quand la direction est tenue (pour répéter)
+    float stickNext[2] = {0, 0};      // V3 : à quel moment (stickTime) faire le prochain pas
+    int stickSide[2] = {0, 0};        // V3 : stick gauche : -1, 0 ou +1 sur chaque axe
+    int povSide[2] = {0, 0};          // V3 : croix : -1, 0 ou +1 sur chaque axe
+    int padId = -1;                   // V3 : numéro SFML de la manette choisie (-1 = aucune)
+    float comboTime = 0;              // V3 : depuis quand - et + sont tenus ensemble
     // V3 : les sons du jeu de la vie
     SceneId currentId = SceneId::None;  // l'écran du jeu de la vie affiché en ce moment
     int lastGeneration = -1;            // dernière génération qui a fait "bip"
@@ -168,7 +174,7 @@ private:
             screenPixels(topLeft, size);
             if (exe.empty())
                 home->showMessage("Jeu non installé (voir games.txt)", true);
-            else if (gameWindow.start(exe, window.getSystemHandle(), title, topLeft, size)) {
+            else if (gameWindow.start(exe, window.getSystemHandle(), title, topLeft, size, launcher.optionsOf(title))) {
                 inOtherGame = true;
                 otherTitle = title;
             }
@@ -231,6 +237,7 @@ private:
 
     // V3 : numéro de bouton de la manette -> bouton de la Switch, gâchettes comprises.
     // Les numéros seront à vérifier avec la vraie Joy-Con (ils s'affichent dans le terminal).
+    // (ZL et ZR ne sont pas des boutons pour BetterJoy mais l'axe Z : voir handleOtherGameEvent.)
     static bool joystickToPad(unsigned number, Pad& p) {
         Button b;
         if (joystickToButton(number, b)) {
@@ -240,8 +247,6 @@ private:
         switch (number) {
             case 4:  p = Pad::L; return true;
             case 5:  p = Pad::R; return true;
-            case 6:  p = Pad::ZL; return true;
-            case 7:  p = Pad::ZR; return true;
             default: return false;
         }
     }
@@ -254,6 +259,8 @@ private:
             window.close();
         else if (e.type == sf::Event::Resized)
             fitView();
+        else if (e.type == sf::Event::JoystickConnected || e.type == sf::Event::JoystickDisconnected)
+            findPad();
         else if (e.type == sf::Event::MouseButtonPressed && e.mouseButton.button == sf::Mouse::Left) {
             sf::Vector2f p = window.mapPixelToCoords({e.mouseButton.x, e.mouseButton.y});
             Pad trigger;
@@ -285,8 +292,14 @@ private:
         // Pour un jeu qui ne sait pas le faire (joystickToGame), elle passe par la table.
         else if (gameWindow.joystickToGame()) {
             Pad pad;
-            if ((e.type == sf::Event::JoystickButtonPressed || e.type == sf::Event::JoystickButtonReleased) &&
-                joystickToPad(e.joystickButton.button, pad)) {
+            if (e.type == sf::Event::JoystickMoved && (int)e.joystickMove.joystickId == padId &&
+                e.joystickMove.axis == sf::Joystick::Z) {
+                // ZL et ZR arrivent sur un seul axe Z : ZL pousse vers +, ZR vers -
+                pressTrigger(Pad::ZL, e.joystickMove.position > 50);
+                pressTrigger(Pad::ZR, e.joystickMove.position < -50);
+            }
+            else if ((e.type == sf::Event::JoystickButtonPressed || e.type == sf::Event::JoystickButtonReleased) &&
+                     (int)e.joystickButton.joystickId == padId && joystickToPad(e.joystickButton.button, pad)) {
                 bool down = e.type == sf::Event::JoystickButtonPressed;
                 if (pad == Pad::L || pad == Pad::ZL || pad == Pad::R || pad == Pad::ZR)
                     pressTrigger(pad, down);
@@ -343,23 +356,85 @@ private:
 
     // ----- Manette branchée au PC (Joy-Con en Bluetooth, ou n'importe quelle manette) -----
 
-    // Numéro de bouton de la manette -> bouton de console.
-    // Les numéros changent d'une manette à l'autre : chaque appui est affiché
-    // dans le terminal, ce qui permet d'ajuster ce tableau avec la vraie Joy-Con.
+    // V3 : les Joy-Con passent par le programme BetterJoy, qui les réunit en UNE manette
+    // Xbox "virtuelle". On choisit donc la manette dont le nom contient "Xbox" (ou dont le
+    // fabricant est Microsoft, numéro 0x45E), et on ignore les autres (les Joy-Con "bruts").
+    // Son numéro peut changer : on la recherche à chaque branchement / débranchement.
+    void findPad() {
+        int found = -1;
+        for (unsigned i = 0; i < sf::Joystick::Count; i++) {
+            if (!sf::Joystick::isConnected(i))
+                continue;
+            sf::Joystick::Identification id = sf::Joystick::getIdentification(i);
+            std::string name = id.name.toAnsiString();
+            if (name.find("Xbox") != std::string::npos || name.find("XBOX") != std::string::npos ||
+                id.vendorId == 0x45E) {
+                found = (int)i;
+                if (found != padId)
+                    std::cout << "Manette choisie : " << name << " (numero " << i << ")\n";
+                break;
+            }
+        }
+        if (found == -1 && padId != -1)
+            std::cout << "Manette debranchee\n";
+        padId = found;
+    }
+
+    // Numéro de bouton de la manette Xbox de BetterJoy -> bouton de console.
+    // (Relevé avec les vrais Joy-Con ; chaque appui s'affiche aussi dans le terminal.)
     static bool joystickToButton(unsigned number, Button& b) {
         switch (number) {
-            case 0:  b = Button::A; return true;
-            case 1:  b = Button::X; return true;
-            case 2:  b = Button::B; return true;
-            case 3:  b = Button::Y; return true;
-            case 8:  b = Button::Select; return true;   // bouton "-"
-            case 9:  b = Button::Start; return true;    // bouton "+"
-            default: return false;
+            case 1:  b = Button::A; return true;        // A : valider
+            case 0:  b = Button::B; return true;        // B : retour
+            case 3:  b = Button::X; return true;
+            case 2:  b = Button::Y; return true;
+            case 6:  b = Button::Select; return true;   // bouton "-"
+            case 7:  b = Button::Start; return true;    // bouton "+"
+            default: return false;                      // L = 4, R = 5, clic stick droit = 9 : rien
+        }
+    }
+
+    // V3 : répétition quand on garde le stick (ou la croix) penché, comme sur une vraie
+    // console : 1er pas à l'appui, 2e pas à 0,4 s, puis un pas toutes les 0,15 s.
+    void repeatStick(float dt) {
+        for (int k = 0; k < 2; k++) {
+            if (!stickHeld[k] || inOtherGame)
+                continue;
+            stickTime[k] += dt;
+            if (stickTime[k] >= stickNext[k]) {
+                stickNext[k] += 0.15f;           // le pas d'après
+                releaseButton(stickButton[k]);
+                pressButton(stickButton[k]);
+            }
+        }
+    }
+
+    // V3 : bouton HOME de secours : - et + tenus ensemble 1 seconde.
+    // (Le vrai bouton HOME des Joy-Con n'est pas transmis par BetterJoy.)
+    // SFML lit la manette même quand le jeu a le focus : ça marche aussi pendant un jeu.
+    void checkHomeCombo(float dt) {
+        bool both = padId >= 0 && sf::Joystick::isButtonPressed(padId, 6) &&
+                    sf::Joystick::isButtonPressed(padId, 7);
+        if (!both) {
+            comboTime = 0;
+            return;
+        }
+        float before = comboTime;
+        comboTime += dt;
+        if (before < 1 && comboTime >= 1) {          // une seule fois par appui
+            if (inOtherGame)
+                gameWindow.close();                  // le jeu se ferme, retour à l'accueil
+            else
+                pressHome();
         }
     }
 
     void handleJoystick(const sf::Event& e) {
         Button b;
+        // On n'écoute que la manette choisie (findPad)
+        unsigned id = e.type == sf::Event::JoystickMoved ? e.joystickMove.joystickId : e.joystickButton.joystickId;
+        if ((int)id != padId)
+            return;
         if (e.type == sf::Event::JoystickButtonPressed) {
             std::cout << "Manette : bouton " << e.joystickButton.button << '\n';
             if (joystickToButton(e.joystickButton.button, b))
@@ -371,30 +446,46 @@ private:
         }
         else if (e.type == sf::Event::JoystickMoved) {
             // Le stick (ou la croix) envoie une position entre -100 et 100 sur chaque axe.
+            // Stick : X vers la droite = +, Y vers le haut = -.
+            // Croix : PovX vers la droite = +, mais PovY vers le haut = + (sens inverse du stick).
             sf::Joystick::Axis axis = e.joystickMove.axis;
             float value = e.joystickMove.position;
             int k;                                  // 0 = horizontal, 1 = vertical
-            if (axis == sf::Joystick::X || axis == sf::Joystick::PovX)
-                k = 0;
-            else if (axis == sf::Joystick::Y || axis == sf::Joystick::PovY)
-                k = 1;
+            bool pov;                               // true = croix, false = stick
+            if (axis == sf::Joystick::X || axis == sf::Joystick::Y) {
+                k = axis == sf::Joystick::X ? 0 : 1;
+                pov = false;
+            }
+            else if (axis == sf::Joystick::PovX || axis == sf::Joystick::PovY) {
+                k = axis == sf::Joystick::PovX ? 0 : 1;
+                pov = true;
+                if (axis == sf::Joystick::PovY)
+                    value = -value;                 // on remet la croix dans le sens du stick
+            }
             else
                 return;
-            // Stick revenu au centre : on relâche la direction tenue
-            if (std::abs(value) < 30) {
+            // V3 : la croix et le stick sont notés à part (-1, 0 ou +1, seuil 50)...
+            int side = value <= -50 ? -1 : (value >= 50 ? 1 : 0);
+            (pov ? povSide : stickSide)[k] = side;
+            // ... puis réunis en UNE direction par axe (la croix passe avant le stick) :
+            // on n'appuie que quand cette direction change, jamais deux fois pour le même geste.
+            int combined = povSide[k] != 0 ? povSide[k] : stickSide[k];
+            if (combined == 0) {                    // revenu au centre : on relâche
                 if (stickHeld[k])
                     releaseButton(stickButton[k]);
                 stickHeld[k] = false;
                 return;
             }
-            Button dir = k == 0 ? (value < 0 ? Button::Left : Button::Right)
-                                : (value < 0 ? Button::Up : Button::Down);
+            Button dir = k == 0 ? (combined < 0 ? Button::Left : Button::Right)
+                                : (combined < 0 ? Button::Up : Button::Down);
             if (stickHeld[k] && stickButton[k] == dir)
-                return;                             // déjà appuyé : on ne répète pas
+                return;                             // déjà appuyé : on ne répète pas ici
             if (stickHeld[k])
                 releaseButton(stickButton[k]);
             stickHeld[k] = true;
             stickButton[k] = dir;
+            stickTime[k] = 0;                       // V3 : pour la répétition (repeatStick) :
+            stickNext[k] = 0.4f;                    // 2e pas après 0,4 s
             pressButton(dir);
         }
     }
@@ -421,14 +512,16 @@ private:
         else if (e.type == sf::Event::JoystickButtonPressed || e.type == sf::Event::JoystickButtonReleased ||
                  e.type == sf::Event::JoystickMoved)
             handleJoystick(e);
+        else if (e.type == sf::Event::JoystickConnected || e.type == sf::Event::JoystickDisconnected)
+            findPad();                    // V3 : une manette branchée / débranchée
         else if (e.type == sf::Event::KeyPressed && e.key.code == sf::Keyboard::M)
             toggleMute();                 // V3 : touche M = couper / remettre le son
         else if (picking)
             handlePickerEvent(e);
         else if (e.type == sf::Event::KeyPressed && e.key.code == sf::Keyboard::Tab)
             switchConsole();
-        else if (e.type == sf::Event::KeyPressed && e.key.code == sf::Keyboard::H)
-            pressHome();                  // V2 : touche H = bouton HOME
+        else if (e.type == sf::Event::KeyPressed && (e.key.code == sf::Keyboard::H || e.key.code == sf::Keyboard::Pause))
+            pressHome();                  // V2 : touche H = bouton HOME (V3 : Pause = HOME des Joy-Con)
         else if (e.type == sf::Event::KeyPressed && keyToButton(e.key.code, b))
             pressButton(b);
         else if (e.type == sf::Event::KeyReleased && keyToButton(e.key.code, b))
@@ -629,6 +722,7 @@ public:
 
     // La boucle principale : événements -> mise à jour -> dessin, 60 fois par seconde.
     void run() {
+        findPad();                            // V3 : la manette des Joy-Con, si elle est déjà là
         sf::Clock clock;
         while (window.isOpen()) {
             sf::Event e;
@@ -658,6 +752,8 @@ public:
             }
             window.display();
             updateSounds(dt);                 // V3 : musique, jingle et bips
+            repeatStick(dt);                  // V3 : stick / croix tenus = répétition
+            checkHomeCombo(dt);               // V3 : - et + tenus 1 s = HOME
         }
     }
 };

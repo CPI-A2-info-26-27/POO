@@ -33,7 +33,14 @@ private:
     sf::Clock searchClock;           // temps passé à chercher la fenêtre du jeu
     RECT lastRect{};                 // dernière position donnée (pour ne pas la redonner à chaque image)
     GameKeys keys{};                 // bouton de la console -> touche du clavier, pour ce jeu
-    bool homeKeyDown = false;        // la touche H était-elle déjà enfoncée à l'image d'avant ?
+    bool homeKeyDown = false;        // la touche HOME était-elle déjà enfoncée à l'image d'avant ?
+    bool closing = false;            // on a demandé au jeu de se fermer
+    sf::Clock closeClock;            // depuis quand on le lui a demandé
+
+    // Touche du bouton HOME des Joy-Con : le programme BetterJoy (qui relie les Joy-Con
+    // au PC) est réglé pour envoyer la touche Pause quand on appuie sur HOME.
+    // Pour utiliser une autre touche, il suffit de changer cette ligne.
+    static const int HOME_KEY = VK_PAUSE;
 
     // Ce qu'on passe à EnumWindows : le numéro du processus cherché, et la fenêtre trouvée.
     struct Search {
@@ -205,13 +212,15 @@ private:
 public:
     // Lance le jeu. exe : chemin du .exe ; ownerWindow : notre fenêtre SFML ;
     // title : nom du jeu (pour choisir sa table de touches) ;
-    // topLeft, size : le rectangle de l'écran de la console, en pixels de notre fenêtre.
+    // topLeft, size : le rectangle de l'écran de la console, en pixels de notre fenêtre ;
+    // extra : options en plus pour ce jeu, écrites dans games.txt après « | » (peut être vide).
     // Renvoie false si le .exe n'a pas pu être lancé.
     bool start(const std::filesystem::path& exe, sf::WindowHandle ownerWindow, const std::string& title,
-               sf::Vector2i topLeft, sf::Vector2i size) {
+               sf::Vector2i topLeft, sf::Vector2i size, const std::string& extra) {
         if (started)
             return false;
         owner = ownerWindow;
+        closing = false;
         game = nullptr;
         lastRect = {};
         keys = keysFor(title);
@@ -231,6 +240,8 @@ public:
         SetEnvironmentVariableW(L"SDL_VIDEO_WINDOW_POS", position.c_str());
         // La ligne de commande doit être modifiable (CreateProcess peut l'écrire) : on la copie
         std::wstring command = L"\"" + exe.wstring() + L"\"" + sizeArguments(title, size);
+        if (!extra.empty())          // les options de games.txt (u8path : texte UTF-8 -> Windows)
+            command += L" " + std::filesystem::u8path(extra).wstring();
         std::wstring folder = exe.parent_path().wstring();
         // CreateProcessW : démarre le .exe. On lui donne son propre dossier comme
         // dossier de travail (avant-dernier argument), pour qu'il trouve ses données.
@@ -259,6 +270,12 @@ public:
     void place(sf::WindowHandle ownerWindow, sf::Vector2i topLeft, sf::Vector2i size) {
         if (!isRunning())
             return;
+        // Le jeu ne s'est pas fermé 3 s après qu'on le lui a demandé : on l'arrête de force.
+        // TerminateProcess : termine le processus immédiatement (comme le gestionnaire des tâches).
+        if (closing && closeClock.getElapsedTime().asSeconds() > 3) {
+            TerminateProcess(process.hProcess, 0);
+            return;
+        }
         if (owner != ownerWindow) {  // F11 a recréé notre fenêtre : on raccroche le jeu
             owner = ownerWindow;
             setNoActivate(owner, true);
@@ -304,13 +321,13 @@ public:
         return keys.joystickToGame;
     }
 
-    // Touche H (= bouton HOME) pendant le jeu. Le clavier va au jeu, pas à nous :
-    // on lit donc directement l'état de la touche avec GetAsyncKeyState.
-    // Renvoie true au moment où H est enfoncée, seulement si le jeu est au premier plan
+    // Touche H ou HOME_KEY (= bouton HOME des Joy-Con) pendant le jeu. Le clavier va au jeu,
+    // pas à nous : on lit donc directement l'état des touches avec GetAsyncKeyState.
+    // Renvoie true au moment où l'une est enfoncée, seulement si le jeu est au premier plan
     // (pour ne pas réagir quand on tape un H dans une autre application).
     bool homeKeyPressed() {
         // GetAsyncKeyState : la touche est-elle enfoncée en ce moment ? (bit de poids fort)
-        bool down = (GetAsyncKeyState('H') & 0x8000) != 0;
+        bool down = (GetAsyncKeyState('H') & 0x8000) != 0 || (GetAsyncKeyState(HOME_KEY) & 0x8000) != 0;
         // GetForegroundWindow : quelle fenêtre a le clavier en ce moment ?
         bool pressed = down && !homeKeyDown && GetForegroundWindow() == game;
         homeKeyDown = down;
@@ -318,8 +335,13 @@ public:
     }
 
     // Demande au jeu de se fermer proprement, comme un clic sur sa croix.
+    // S'il ne s'est pas fermé au bout de 3 s, place() l'arrête de force.
     void close() {
-        if (isRunning() && game != nullptr)
+        if (!isRunning() || closing)
+            return;
+        closing = true;
+        closeClock.restart();
+        if (game != nullptr)
             // PostMessage(WM_CLOSE) : envoie au jeu le message "ferme-toi"
             PostMessage(game, WM_CLOSE, 0, 0);
     }
@@ -333,6 +355,7 @@ public:
         CloseHandle(process.hThread);
         process = {};
         started = false;
+        closing = false;
         game = nullptr;
         setNoActivate(owner, false); // notre fenêtre redevient une fenêtre normale
     }
@@ -345,7 +368,8 @@ public:
 #else
 public:
     // Hors Windows : pas de jeu dans l'écran, l'App garde l'ancien lancement (GameLauncher).
-    bool start(const std::filesystem::path&, sf::WindowHandle, const std::string&, sf::Vector2i, sf::Vector2i) {
+    bool start(const std::filesystem::path&, sf::WindowHandle, const std::string&, sf::Vector2i, sf::Vector2i,
+               const std::string&) {
         return false;
     }
     bool isRunning() const { return false; }

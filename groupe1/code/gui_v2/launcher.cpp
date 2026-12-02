@@ -12,9 +12,12 @@
 // dans le fichier texte gui_v2/games.txt, une ligne par jeu :
 //     SuperTuxKart=C:\Program Files\SuperTuxKart 1.4\supertuxkart.exe
 // Les lignes qui commencent par # sont des commentaires.
+// V3 : on peut ajouter des options pour le jeu après « | » :
+//     Luanti=C:\...\luanti.exe|--go --worldname test
 class GameLauncher {
 private:
     std::map<std::string, std::string> paths;     // nom du jeu -> chemin de son .exe
+    std::map<std::string, std::string> options;   // V3 : nom du jeu -> options (après « | »)
 
     static std::string trim(const std::string& s) {
         size_t a = s.find_first_not_of(" \t\r\n");
@@ -34,8 +37,18 @@ public:
             size_t eq = line.find('=');
             if (line.empty() || line[0] == '#' || eq == std::string::npos)
                 continue;
-            paths[trim(line.substr(0, eq))] = trim(line.substr(eq + 1));
+            std::string name = trim(line.substr(0, eq));
+            std::string value = line.substr(eq + 1);
+            size_t bar = value.find('|');                 // V3 : options après « | »
+            paths[name] = trim(value.substr(0, bar));
+            options[name] = bar == std::string::npos ? "" : trim(value.substr(bar + 1));
         }
+    }
+
+    // V3 : les options d'un jeu (texte après « | » dans games.txt), vide s'il n'y en a pas.
+    std::string optionsOf(const std::string& title) const {
+        auto it = options.find(title);
+        return it == options.end() ? "" : it->second;
     }
 
     // V3 : chemin du .exe d'un jeu. Chemin vide s'il n'est pas dans games.txt ou si le .exe n'existe pas.

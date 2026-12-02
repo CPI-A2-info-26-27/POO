@@ -16,22 +16,27 @@ private:
     float clock = 0;
     static const int STEP_COUNT = 4;
 
+    // de combien de generations on avance a chaque appui (1, 10, 50 ou 100)
     int stepSize() const {
         static const int STEPS[STEP_COUNT] = {1, 10, 50, 100};
         return STEPS[stepIndex];
     }
 
+    // numero de la derniere generation enregistree
     int last() const {
         return game.getOrganism().historySize() - 1;
     }
 
+    // avance ou recule de delta generations sans sortir de l'historique
     void move(int delta) {
         generation = std::max(0, std::min(last(), generation + delta));
     }
 
 public:
+    // constructeur : on commence sur la derniere generation jouee
     explicit ReplayScene(Game& g) : game(g), generation(g.getGeneration()) {}
 
+    // gauche/droite pour bouger, haut/bas pour changer le pas, A lecture auto, B retour
     SceneId onButton(Button b) override {
         switch (b) {
             case Button::Left:  move(-stepSize()); playing = false; break;
@@ -50,6 +55,7 @@ public:
         return SceneId::None;
     }
 
+    // en lecture auto on avance d'une generation toutes les 0.1 s
     SceneId update(float dt) override {
         if (!playing)
             return SceneId::None;
@@ -63,6 +69,7 @@ public:
         return SceneId::None;
     }
 
+    // dessine la generation choisie et le bandeau du bas
     void draw(Screen& s) override {
         const Organism& o = game.getOrganism();
         s.clear(LIGHTEST);

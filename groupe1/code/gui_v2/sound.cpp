@@ -24,6 +24,7 @@ private:
     sf::Sound blip;
     bool muted = false;
 
+    // cree un son de duration secondes a partir d'une fonction d'onde
     static sf::SoundBuffer make(float duration, const std::function<float(float)>& wave) {
         std::vector<sf::Int16> samples((size_t)(duration * RATE));
         for (size_t i = 0; i < samples.size(); i++) {
@@ -36,26 +37,32 @@ private:
         return b;
     }
 
+    // onde carree (son de vieille console)
     static float square(float freq, float t) {
         return std::fmod(t * freq, 1.f) < 0.5f ? 1.f : -1.f;
     }
 
+    // onde sinusoidale (son doux)
     static float sine(float freq, float t) {
         return std::sin(2 * 3.14159265f * freq * t);
     }
 
+    // bruit (valeur au hasard)
     static float noise() {
         return std::rand() / (float)RAND_MAX * 2 - 1;
     }
 
+    // fait baisser le volume avec le temps
     static float fadeOut(float t, float decay) {
         return std::exp(-t * decay);
     }
 
+    // onde carree dont on choisit la largeur
     static float pulse(float freq, float t, float duty) {
         return std::fmod(t * freq, 1.f) < duty ? 1.f : -1.f;
     }
 
+    // onde triangle
     static float triangle(float freq, float t) {
         float x = std::fmod(t * freq, 1.f);
         return x < 0.5f ? 4 * x - 1 : 3 - 4 * x;
@@ -68,6 +75,7 @@ private:
         return 440.f * std::pow(2.f, (note - 69) / 12.f);
     }
 
+    // son de demarrage
     static sf::SoundBuffer makeJingle() {
         return make(2.8f, [](float t) {
             const float landing = 1.5f;
@@ -87,6 +95,7 @@ private:
         });
     }
 
+    // musique des menus, une note par case du tableau (0 = silence)
     static sf::SoundBuffer makeMusic() {
         static const int melody[64] = {
             69, 72, 76, 72, 74, 72, 69, 0,
@@ -115,12 +124,14 @@ private:
         });
     }
 
+    // petit bip
     static sf::SoundBuffer makeBlip() {
         return make(0.04f, [](float t) {
             return 0.4f * pulse(880, t, 0.5f) * fadeOut(t, 90);
         });
     }
 
+    // constructeur : cree tous les sons
     SoundBank() {
         buffers.resize((size_t)Sfx::COUNT);
         buffers[(size_t)Sfx::Tick] = make(0.05f, [](float t) {
@@ -169,6 +180,7 @@ public:
         return bank;
     }
 
+    // joue un son (plusieurs sons peuvent se superposer)
     void play(Sfx s) {
         sf::Sound& v = voices[next];
         next = (next + 1) % voices.size();
@@ -176,28 +188,34 @@ public:
         v.play();
     }
 
+    // joue le son de demarrage
     void playJingle() {
         jingle.play();
     }
 
+    // arrete le son de demarrage
     void stopJingle() {
         jingle.stop();
     }
 
+    // lance la musique si elle ne tourne pas deja
     void startMusic() {
         if (music.getStatus() != sf::Sound::Playing)
             music.play();
     }
 
+    // arrete la musique
     void stopMusic() {
         music.stop();
     }
 
+    // joue le bip avec une hauteur donnee
     void playBlip(float pitch) {
         blip.setPitch(pitch);
         blip.play();
     }
 
+    // coupe ou remet le son, renvoie true si le son est coupe
     bool toggleMute() {
         muted = !muted;
         sf::Listener::setGlobalVolume(muted ? 0.f : 100.f);
@@ -205,6 +223,7 @@ public:
     }
 };
 
+// raccourci pour jouer un son
 inline void playSound(Sfx s) {
     SoundBank::get().play(s);
 }

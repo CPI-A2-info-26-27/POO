@@ -17,6 +17,7 @@ protected:
     std::set<Button> pressed;
     PixelFont font;
 
+    // rectangle avec des coins arrondis (un rayon different possible pour chaque coin)
     static sf::ConvexShape roundedRect(sf::FloatRect r, float tl, float tr, float br, float bl,
                                        sf::Color color) {
         const int STEPS = 10;
@@ -40,6 +41,7 @@ protected:
         return shape;
     }
 
+    // forme de gelule (rectangle arrondi aux deux bouts), tournee de angleDeg degres
     static sf::ConvexShape capsule(sf::Vector2f center, float length, float thickness,
                                    float angleDeg, sf::Color color) {
         float r = thickness / 2;
@@ -68,6 +70,7 @@ protected:
         return fan;
     }
 
+    // cercle centre sur center
     static sf::CircleShape circle(sf::Vector2f center, float radius, sf::Color color) {
         sf::CircleShape c(radius, 40);
         c.setOrigin(radius, radius);
@@ -79,6 +82,7 @@ protected:
 public:
     virtual ~Console() = default;
 
+    // ecrit du texte avec la police pixel, a la position pos
     void drawLabel(sf::RenderTarget& target, const std::string& text, sf::Vector2f pos,
                    float pixel, sf::Color color, bool centered = true) const {
         float width = PixelFont::textWidth(text) * pixel;
@@ -100,37 +104,49 @@ public:
         target.draw(quads);
     }
 
+    // nom de la console
     virtual std::string getName() const = 0;
 
+    // taille de la console dessinee
     virtual sf::Vector2f getSize() const = 0;
 
+    // resolution de l'ecran en pixels
     virtual sf::Vector2i getResolution() const = 0;
 
+    // les 4 couleurs de l'ecran
     virtual Palette getPalette() const = 0;
 
+    // ou se trouve l'ecran sur le dessin de la console
     virtual sf::FloatRect getScreenArea() const = 0;
 
+    // nombre d'ecrans (2 seulement pour la DS)
     virtual int getScreenCount() const {
         return 1;
     }
 
+    // zone du 2e ecran (vide si la console n'en a qu'un)
     virtual sf::FloatRect getSecondScreenArea() const {
         return {0, 0, 0, 0};
     }
 
+    // dessine toute la console avec l'image de l'ecran dedans
     virtual void draw(sf::RenderTarget& target, const sf::Texture& screen,
                       const sf::Texture& second) const = 0;
 
+    // dit quel bouton se trouve au point p (pour les clics souris)
     virtual bool buttonAt(sf::Vector2f p, Button& result) const = 0;
 
+    // note qu'un bouton est appuye
     void press(Button b) {
         pressed.insert(b);
     }
 
+    // note qu'un bouton est relache
     void release(Button b) {
         pressed.erase(b);
     }
 
+    // true si le bouton est appuye en ce moment
     bool isPressed(Button b) const {
         return pressed.count(b) > 0;
     }
@@ -146,6 +162,7 @@ public:
         return true;
     }
 
+    // pareil que screenPixelAt mais pour le 2e ecran
     bool secondScreenPixelAt(sf::Vector2f p, int& x, int& y) const {
         sf::FloatRect area = getSecondScreenArea();
         if (getScreenCount() < 2 || !area.contains(p))
@@ -156,6 +173,7 @@ public:
         return true;
     }
 
+    // colle l'image de l'ecran dans la zone area avec un cadre autour
     void drawScreenImage(sf::RenderTarget& t, const sf::Texture& image, sf::FloatRect area,
                          sf::Color frame) const {
         sf::RectangleShape border({area.width + 4, area.height + 4});

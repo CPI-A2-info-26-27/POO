@@ -7,6 +7,7 @@
 enum class Pad { Up, Down, Left, Right, A, B, X, Y, Plus, Minus, L, ZL, R, ZR };
 const int PAD_COUNT = 14;
 
+// bouton de la console -> bouton de la manette virtuelle
 inline Pad toPad(Button b) {
     switch (b) {
         case Button::Up:     return Pad::Up;
@@ -30,9 +31,13 @@ struct Key {
     unsigned short code = 0;
 };
 
+// touche windows (code virtuel)
 inline Key vk(unsigned short code) { return {KeyKind::VirtualKey, code}; }
+// touche par sa position sur le clavier (scancode)
 inline Key place(unsigned short code) { return {KeyKind::Scancode, code}; }
+// clic gauche
 inline Key mouseLeft() { return {KeyKind::MouseLeft, 0}; }
+// clic droit
 inline Key mouseRight() { return {KeyKind::MouseRight, 0}; }
 
 const unsigned short KEY_LEFT = 0x25, KEY_UP = 0x26, KEY_RIGHT = 0x27, KEY_DOWN = 0x28;
@@ -44,6 +49,7 @@ struct GameKeys {
     bool joystickToGame = false;
 
     Key& operator[](Pad p) { return keys[(int)p]; }
+    // touche du jeu qui correspond a un bouton
     Key keyOf(Pad p) const { return keys[(int)p]; }
 };
 

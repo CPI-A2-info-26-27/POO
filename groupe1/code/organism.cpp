@@ -71,9 +71,12 @@ private:
 public:
     int step;
 
+    // constructeur : nom, taille, regles a utiliser et pierres oui/non
+    // la grille n'est pas encore creee, il faut appeler init_organism ou init_from_file
     Organism(const std::string& n, int l, int w, const Rules& r, bool useStones = false)
         : name(n), length(l), width(w), withStones(useStones), rules(r), step(0) {}
 
+    // destructeur : on supprime les cellules creees avec new
     ~Organism() {
         for (Cell* c : grid)
             delete c;
@@ -93,6 +96,7 @@ public:
         buildGrid(states);
     }
 
+    // pareil mais en changeant la taille de la grille avant
     void init_organism(int rows, int cols) {
         length = rows;
         width = cols;
@@ -163,39 +167,48 @@ public:
         toroidal = t;
     }
 
+    // regle les pourcentages de vivantes et de pierres pour la grille aleatoire
     void setSpawnRates(int alivePct, int stonePct) {
         alivePercent = alivePct;
         stonePercent = stonePct;
     }
 
+    // true si la grille est torique
     bool isToroidal() const {
         return toroidal;
     }
 
+    // active ou desactive les pierres
     void setStones(bool s) {
         withStones = s;
     }
 
+    // true si la case (row, col) est vivante
     bool isAliveAt(int row, int col) const {
         return at(row, col)->isAlive();
     }
 
+    // true si la case (row, col) est une pierre
     bool isStoneAt(int row, int col) const {
         return at(row, col)->getState()->isStone();
     }
 
+    // nombre de generations gardees dans l'historique
     int historySize() const {
         return (int)history.size();
     }
 
+    // nombre de lignes
     int getLength() const {
         return length;
     }
 
+    // nombre de colonnes
     int getWidth() const {
         return width;
     }
 
+    // numero de la generation actuelle
     int getStep() const {
         return step;
     }
@@ -211,6 +224,7 @@ public:
         saveGrid();
     }
 
+    // ajoute une copie de la grille actuelle (vivante ou non pour chaque case) a l'historique
     void saveGrid() {
         std::vector<bool> snapshot;
         for (const Cell* c : grid)
@@ -218,10 +232,12 @@ public:
         history.push_back(snapshot);
     }
 
+    // renvoie la grille de la generation s, prise dans l'historique
     const std::vector<bool>& getGrid(int s) const {
         return history[s];
     }
 
+    // renvoie pour chaque case si c'est une pierre ou pas
     std::vector<bool> getStones() const {
         std::vector<bool> stones;
         for (const Cell* c : grid)

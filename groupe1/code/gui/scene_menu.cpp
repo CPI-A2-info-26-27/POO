@@ -28,10 +28,12 @@ private:
     }
 
 public:
+    // constructeur : lance la grille du fond
     MenuScene(Settings& s, Game& g) : settings(s), game(g) {
         restartBackground();
     }
 
+    // haut/bas pour choisir une ligne du menu, A ou START pour valider
     SceneId onButton(Button b) override {
         if (b == Button::Up)
             selected = (selected + (int)items.size() - 1) % (int)items.size();
@@ -52,6 +54,7 @@ public:
         return SceneId::None;
     }
 
+    // fait avancer la grille du fond toutes les 0.25 s
     SceneId update(float dt) override {
         time += dt;
         backgroundClock += dt;
@@ -63,6 +66,7 @@ public:
         return SceneId::None;
     }
 
+    // dessine la grille du fond puis le menu par dessus
     void draw(Screen& s) override {
         s.clear(LIGHTEST);
         const Organism& o = background.getOrganism();

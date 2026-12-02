@@ -48,6 +48,7 @@ private:
         }
     }
 
+    // change de scene (si id vaut None on reste sur la meme)
     void goTo(SceneId id) {
         if (id != SceneId::None) {
             scene = makeScene(id);
@@ -55,6 +56,7 @@ private:
         }
     }
 
+    // adapte l'ecran a la console choisie (resolution et couleurs)
     void applyConsole() {
         screen.configure(console->getResolution(), console->getPalette());
         second.configure(console->getResolution(), console->getPalette());
@@ -65,6 +67,7 @@ private:
         window.setTitle("Conway " + console->getName() + " - Jeu de la vie");
     }
 
+    // redimensionne la fenetre a la taille de la console, sans depasser l'ecran du pc
     void resizeWindow(sf::Vector2f size) {
         if (fullscreen) {
             fitView();
@@ -76,6 +79,7 @@ private:
         fitView();
     }
 
+    // appele quand le joueur a choisi sa console au lancement
     void choose(int index) {
         consoleIndex = index;
         console = makeConsole(index);
@@ -84,6 +88,7 @@ private:
         goTo(SceneId::Boot);
     }
 
+    // un bouton est appuye : on le donne au selecteur de console ou a la scene actuelle
     void pressButton(Button b) {
         if (picking) {
             if (b == Button::Left)
@@ -98,11 +103,13 @@ private:
         goTo(scene->onButton(b));
     }
 
+    // un bouton est relache (pour que la console le redessine normalement)
     void releaseButton(Button b) {
         if (!picking)
             console->release(b);
     }
 
+    // gere le clavier et la souris pendant le choix de la console
     void handlePickerEvent(const sf::Event& e) {
         Button b;
         if (e.type == sf::Event::KeyPressed && keyToButton(e.key.code, b))
@@ -114,6 +121,7 @@ private:
         }
     }
 
+    // passe a la console suivante (touche TAB)
     void switchConsole() {
         consoleIndex = (consoleIndex + 1) % CONSOLE_COUNT;
         console = makeConsole(consoleIndex);
@@ -154,6 +162,7 @@ private:
         }
     }
 
+    // gere les evenements de la manette (boutons et croix)
     void handleJoystick(const sf::Event& e) {
         Button b;
         if (e.type == sf::Event::JoystickButtonPressed) {
@@ -193,6 +202,7 @@ private:
         }
     }
 
+    // gere un evenement de la fenetre : fermeture, touches, clics...
     void handleEvent(const sf::Event& e) {
         Button b;
         if (e.type == sf::Event::Closed ||
@@ -236,6 +246,7 @@ private:
         }
     }
 
+    // garde les proportions de la console quand la fenetre change de taille (bandes noires sinon)
     void fitView() {
         sf::Vector2f size = picking ? picker.getSize() : console->getSize();
         sf::Vector2u win = window.getSize();
@@ -247,6 +258,7 @@ private:
         window.setView(view);
     }
 
+    // cree la fenetre, en plein ecran ou pas
     void createWindow() {
         sf::Vector2f size = picking ? picker.getSize() : console->getSize();
         if (fullscreen)
@@ -259,6 +271,7 @@ private:
     }
 
 public:
+    // constructeur : commence par la premiere console et ouvre la fenetre
     explicit App(const Settings& s) : console(makeConsole(0)), settings(s) {
         createWindow();
     }

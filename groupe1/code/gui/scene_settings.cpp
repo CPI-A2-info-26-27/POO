@@ -14,10 +14,12 @@ private:
     float time = 0;
     static const int LINES = 8;
 
+    // bloque v entre lo et hi
     static int clamp(int v, int lo, int hi) {
         return std::max(lo, std::min(hi, v));
     }
 
+    // change la valeur de la ligne selectionnee (dir = -1 ou +1)
     void change(int dir) {
         static const int LIMITS[] = {0, 100, 200, 500, 1000};
         switch (selected) {
@@ -38,12 +40,14 @@ private:
         }
     }
 
+    // nom de la ligne
     std::string label(int line) const {
         static const std::string NAMES[LINES] = {"LIGNES", "COLONNES", "TORIQUE", "PIERRES",
                                                  "VIVANTES", "CAILLOUX", "LIMITE", "VITESSE"};
         return NAMES[line];
     }
 
+    // valeur de la ligne, en texte
     std::string value(int line) const {
         switch (line) {
             case 0: return std::to_string(settings.rows);
@@ -58,8 +62,10 @@ private:
     }
 
 public:
+    // constructeur
     explicit SettingsScene(Settings& s) : settings(s) {}
 
+    // haut/bas choisit la ligne, gauche/droite change la valeur, B revient au menu
     SceneId onButton(Button b) override {
         if (b == Button::Up)
             selected = (selected + LINES - 1) % LINES;
@@ -74,11 +80,13 @@ public:
         return SceneId::None;
     }
 
+    // fait avancer le temps (pour l'animation)
     SceneId update(float dt) override {
         time += dt;
         return SceneId::None;
     }
 
+    // dessine la liste des reglages
     void draw(Screen& s) override {
         s.clear(LIGHTEST);
         s.fillRect(0, 0, W, 15, DARKEST);

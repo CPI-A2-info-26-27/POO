@@ -38,6 +38,7 @@ private:
         HWND found;
     };
 
+    // appele pour chaque fenetre ouverte, on garde celle qui appartient au jeu lance
     static BOOL CALLBACK checkWindow(HWND hwnd, LPARAM data) {
         Search* search = reinterpret_cast<Search*>(data);
         DWORD processId = 0;
@@ -49,6 +50,7 @@ private:
         return TRUE;
     }
 
+    // cherche la fenetre du jeu lance
     HWND findGameWindow() const {
         Search search{process.dwProcessId, nullptr};
         EnumWindows(checkWindow, reinterpret_cast<LPARAM>(&search));
@@ -64,6 +66,7 @@ private:
         attachToOwner();
     }
 
+    // place la fenetre du jeu exactement sur l'ecran de la console
     void showAt(const RECT& target) {
         WINDOWPLACEMENT placement{};
         placement.length = sizeof(placement);
@@ -82,6 +85,7 @@ private:
         lastRect = target;
     }
 
+    // attache la fenetre du jeu a la notre (elle reste devant)
     void attachToOwner() {
         SetWindowLongPtr(game, GWLP_HWNDPARENT, reinterpret_cast<LONG_PTR>(owner));
     }
@@ -90,12 +94,14 @@ private:
     static inline HWND hooked = nullptr;
     static inline bool noActivate = false;
 
+    // empeche notre fenetre de prendre le focus quand on clique (sinon le jeu ne recoit plus les touches)
     static LRESULT CALLBACK ownerProc(HWND hwnd, UINT message, WPARAM w, LPARAM l) {
         if (message == WM_MOUSEACTIVATE && noActivate)
             return MA_NOACTIVATE;
         return CallWindowProc(sfmlProc, hwnd, message, w, l);
     }
 
+    // active ou desactive ce comportement
     static void setNoActivate(HWND window, bool on) {
         if (window == nullptr)
             return;
@@ -143,6 +149,7 @@ private:
         SendInput(1, &input, sizeof(INPUT));
     }
 
+    // options de ligne de commande pour donner la taille de la fenetre au jeu
     static std::wstring sizeArguments(const std::string& title, sf::Vector2i size) {
         std::wstring w = std::to_wstring(size.x), h = std::to_wstring(size.y);
         if (title == "SuperTuxKart")
@@ -153,6 +160,7 @@ private:
     }
 
 public:
+    // lance le jeu (exe) et retient son processus, false si ca n'a pas marche
     bool start(const std::filesystem::path& exe, sf::WindowHandle ownerWindow, const std::string& title,
                sf::Vector2i topLeft, sf::Vector2i size, const std::string& extra) {
         if (started)
@@ -186,10 +194,12 @@ public:
         return true;
     }
 
+    // true si le jeu tourne encore
     bool isRunning() const {
         return started && WaitForSingleObject(process.hProcess, 0) == WAIT_TIMEOUT;
     }
 
+    // appele a chaque image : garde la fenetre du jeu sur l'ecran de la console
     void place(sf::WindowHandle ownerWindow, sf::Vector2i topLeft, sf::Vector2i size) {
         if (!isRunning())
             return;
@@ -225,17 +235,21 @@ public:
         SetWindowPos(game, nullptr, target.left, target.top, size.x, size.y, SWP_NOZORDER | SWP_NOACTIVATE);
     }
 
+    // appuie sur la touche du jeu qui correspond au bouton
     void pressButton(Pad p) {
         sendKey(keys.keyOf(p), true);
     }
+    // relache la touche du jeu qui correspond au bouton
     void releaseButton(Pad p) {
         sendKey(keys.keyOf(p), false);
     }
 
+    // true si le jeu lit la manette lui-meme
     bool joystickToGame() const {
         return keys.joystickToGame;
     }
 
+    // true si on vient d'appuyer sur H (ou HOME) dans le jeu
     bool homeKeyPressed() {
         bool down = (GetAsyncKeyState('H') & 0x8000) != 0 || (GetAsyncKeyState(HOME_KEY) & 0x8000) != 0;
         bool pressed = down && !homeKeyDown && GetForegroundWindow() == game;
@@ -243,6 +257,7 @@ public:
         return pressed;
     }
 
+    // demande au jeu de se fermer (on le force au bout de 3 s)
     void close() {
         if (!isRunning() || closing)
             return;
@@ -252,6 +267,7 @@ public:
             PostMessage(game, WM_CLOSE, 0, 0);
     }
 
+    // libere le processus une fois le jeu ferme
     void finish() {
         if (!started)
             return;
@@ -264,12 +280,14 @@ public:
         setNoActivate(owner, false);
     }
 
+    // destructeur : ferme le jeu s'il tourne encore
     ~GameWindow() {
         close();
         finish();
     }
 #else
 public:
+    // hors windows on ne peut pas lancer les autres jeux, ces fonctions ne font rien
     bool start(const std::filesystem::path&, sf::WindowHandle, const std::string&, sf::Vector2i, sf::Vector2i,
                const std::string&) {
         return false;

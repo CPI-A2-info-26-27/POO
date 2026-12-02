@@ -25,16 +25,19 @@ private:
 
     std::map<Button, sf::FloatRect> hitboxes;
 
+    // decale un bouton de 2 pixels vers le bas quand il est appuye
     sf::Vector2f offset(Button b) const {
         return isPressed(b) ? sf::Vector2f(0, 2) : sf::Vector2f(0, 0);
     }
 
+    // assombrit la couleur d'un bouton quand il est appuye
     sf::Color shade(sf::Color c, Button b) const {
         if (!isPressed(b))
             return c;
         return sf::Color(c.r * 3 / 4, c.g * 3 / 4, c.b * 3 / 4);
     }
 
+    // dessine le boitier
     void drawBody(sf::RenderTarget& t) const {
         sf::FloatRect r(20, 20, 480, 740);
         sf::ConvexShape shadow = roundedRect({r.left + 6, r.top + 8, r.width, r.height}, 16, 16, 80, 16, bodyShadow);
@@ -53,6 +56,7 @@ private:
         drawLabel(t, "< OFF  ON >", {110, 28}, 1.f, groove);
     }
 
+    // dessine le cadre autour de l'ecran et l'ecran lui-meme
     void drawBezel(sf::RenderTarget& t, const sf::Texture& screen) const {
         t.draw(roundedRect({50, 58, 420, 344}, 10, 10, 46, 10, bezel));
 
@@ -76,6 +80,7 @@ private:
         drawScreenImage(t, screen, getScreenArea(), sf::Color(20, 40, 20));
     }
 
+    // dessine la croix directionnelle
     void drawDpad(sf::RenderTarget& t) const {
         t.draw(circle(dpadCenter, 62, sf::Color(186, 186, 178)));
         const float arm = 36, len = 108;
@@ -99,6 +104,7 @@ private:
         drawLabel(t, "(FLECHES)", {dpadCenter.x, dpadCenter.y + 70}, 1.f, hint);
     }
 
+    // dessine un gros bouton rond (A ou B)
     void drawRoundButton(sf::RenderTarget& t, Button b, sf::Vector2f c, const std::string& label) const {
         t.draw(circle(c + sf::Vector2f(0, 3), 28, sf::Color(110, 20, 60)));
         t.draw(circle(c + offset(b), 28, shade(berry, b)));
@@ -107,6 +113,7 @@ private:
         drawLabel(t, b == Button::A ? "(X)" : "(C)", {c.x, c.y + 58}, 1.f, hint);
     }
 
+    // dessine un petit bouton (START ou SELECT)
     void drawSmallButton(sf::RenderTarget& t, Button b, sf::Vector2f c, const std::string& label) const {
         t.draw(capsule(c, 62, 22, -25, sf::Color(180, 180, 172)));
         t.draw(capsule(c + offset(b), 46, 12, -25, shade(rubber, b)));
@@ -114,6 +121,7 @@ private:
         drawLabel(t, b == Button::Start ? "(ENTREE)" : "(SHIFT)", {c.x, c.y + 32}, 1.f, hint);
     }
 
+    // dessine les fentes du haut-parleur
     void drawSpeaker(sf::RenderTarget& t) const {
         for (int i = 0; i < 6; i++) {
             sf::RectangleShape slot({7, 72});
@@ -126,6 +134,7 @@ private:
     }
 
 public:
+    // constructeur : place les zones cliquables de chaque bouton
     GameBoy() {
         const float arm = 36;
         float cx = dpadCenter.x, cy = dpadCenter.y;
@@ -139,27 +148,33 @@ public:
         hitboxes[Button::Start]  = {startCenter.x - 30, startCenter.y - 16, 60, 32};
     }
 
+    // nom de la console
     std::string getName() const override {
         return "GAME BOY";
     }
 
+    // taille de la console dessinee
     sf::Vector2f getSize() const override {
         return {520, 790};
     }
 
+    // resolution de l'ecran (160x144 comme la vraie)
     sf::Vector2i getResolution() const override {
         return {160, 144};
     }
 
+    // les 4 nuances de vert
     Palette getPalette() const override {
         return {{sf::Color(155, 188, 15), sf::Color(139, 172, 15),
                  sf::Color(48, 98, 48), sf::Color(15, 56, 15)}};
     }
 
+    // position de l'ecran
     sf::FloatRect getScreenArea() const override {
         return {100, 88, 320, 288};
     }
 
+    // dessine toute la Game Boy
     void draw(sf::RenderTarget& t, const sf::Texture& screen, const sf::Texture&) const override {
         drawBody(t);
         drawBezel(t, screen);
@@ -172,6 +187,7 @@ public:
         drawSpeaker(t);
     }
 
+    // cherche quel bouton est sous le point p
     bool buttonAt(sf::Vector2f p, Button& result) const override {
         for (const auto& entry : hitboxes)
             if (entry.second.contains(p)) {

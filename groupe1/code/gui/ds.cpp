@@ -24,28 +24,33 @@ private:
 
     std::map<Button, sf::FloatRect> hitboxes;
 
+    // decale un bouton de 2 pixels vers le bas quand il est appuye
     sf::Vector2f offset(Button b) const {
         return isPressed(b) ? sf::Vector2f(0, 2) : sf::Vector2f(0, 0);
     }
 
+    // assombrit la couleur d'un bouton quand il est appuye
     sf::Color shade(sf::Color c, Button b) const {
         if (!isPressed(b))
             return c;
         return sf::Color(c.r * 3 / 4, c.g * 3 / 4, c.b * 3 / 4);
     }
 
+    // dessine une moitie de la DS (le boitier du haut ou du bas)
     void drawHalf(sf::RenderTarget& t, sf::FloatRect r) const {
         t.draw(roundedRect({r.left + 5, r.top + 7, r.width, r.height}, 24, 24, 24, 24, bodyShadow));
         t.draw(roundedRect(r, 24, 24, 24, 24, bodyEdge));
         t.draw(roundedRect({r.left + 3, r.top + 3, r.width - 6, r.height - 6}, 22, 22, 22, 22, body));
     }
 
+    // dessine les petits trous du haut-parleur
     void drawSpeaker(sf::RenderTarget& t, sf::Vector2f center) const {
         for (int row = 0; row < 6; row++)
             for (int col = 0; col < 3; col++)
                 t.draw(circle({center.x - 16 + col * 16, center.y - 40 + row * 16}, 3, bodyEdge));
     }
 
+    // dessine la partie du haut avec l'ecran principal
     void drawTop(sf::RenderTarget& t, const sf::Texture& screen) const {
         drawHalf(t, {40, 20, 820, 470});
         t.draw(roundedRect({174, 44, 552, 418}, 10, 10, 10, 10, screenFrame));
@@ -55,6 +60,7 @@ private:
         drawLabel(t, "CONWAY DS", {450, 467}, 2.f, text);
     }
 
+    // dessine la charniere entre les deux parties
     void drawHinge(sf::RenderTarget& t) const {
         t.draw(roundedRect({70, 492, 760, 26}, 12, 12, 12, 12, hinge));
         t.draw(circle({120, 505}, 4, sf::Color(60, 200, 90)));
@@ -63,6 +69,7 @@ private:
         drawLabel(t, "R", {840, 535}, 2.f, hint);
     }
 
+    // dessine la partie du bas avec l'ecran tactile et les boutons
     void drawBottom(sf::RenderTarget& t, const sf::Texture& second) const {
         drawHalf(t, {40, 520, 820, 460});
         t.draw(roundedRect({184, 550, 532, 404}, 6, 6, 6, 6, screenFrame));
@@ -77,6 +84,7 @@ private:
         drawSmallButton(t, Button::Select, selectCenter, "SELECT", "(SHIFT)");
     }
 
+    // dessine la croix directionnelle
     void drawDpad(sf::RenderTarget& t) const {
         t.draw(circle(dpadCenter, 52, bodyEdge));
         const float arm = 30, len = 90;
@@ -99,6 +107,7 @@ private:
         drawLabel(t, "(FLECHES)", {dpadCenter.x, dpadCenter.y + 62}, 1.f, hint);
     }
 
+    // dessine un bouton rond (A, B, X, Y) avec sa touche clavier en dessous
     void drawFaceButton(sf::RenderTarget& t, Button b, sf::Vector2f c, const std::string& label,
                         const std::string& key) const {
         t.draw(circle(c + sf::Vector2f(0, 3), 17, bodyEdge));
@@ -107,6 +116,7 @@ private:
         drawLabel(t, key, {c.x, c.y + 20}, 1.f, hint);
     }
 
+    // dessine un petit bouton (START, SELECT)
     void drawSmallButton(sf::RenderTarget& t, Button b, sf::Vector2f c, const std::string& label,
                          const std::string& key) const {
         t.draw(circle(c + offset(b), 9, shade(dark, b)));
@@ -115,6 +125,7 @@ private:
     }
 
 public:
+    // constructeur : place les zones cliquables de chaque bouton
     DS() {
         const float arm = 30;
         float cx = dpadCenter.x, cy = dpadCenter.y;
@@ -132,41 +143,50 @@ public:
         hitboxes[Button::Select] = {selectCenter.x - 12, selectCenter.y - 12, 24, 24};
     }
 
+    // nom de la console
     std::string getName() const override {
         return "DS";
     }
 
+    // taille de la console dessinee
     sf::Vector2f getSize() const override {
         return {900, 1000};
     }
 
+    // resolution d'un ecran de DS
     sf::Vector2i getResolution() const override {
         return {256, 192};
     }
 
+    // couleurs de l'ecran (des bleus)
     Palette getPalette() const override {
         return {{sf::Color(240, 244, 250), sf::Color(196, 212, 232),
                  sf::Color(70, 110, 180), sf::Color(20, 30, 60)}};
     }
 
+    // position de l'ecran du haut
     sf::FloatRect getScreenArea() const override {
         return {194, 60, 512, 384};
     }
 
+    // la DS a 2 ecrans
     int getScreenCount() const override {
         return 2;
     }
 
+    // position de l'ecran du bas (tactile)
     sf::FloatRect getSecondScreenArea() const override {
         return {194, 560, 512, 384};
     }
 
+    // dessine toute la DS
     void draw(sf::RenderTarget& t, const sf::Texture& screen, const sf::Texture& second) const override {
         drawTop(t, screen);
         drawBottom(t, second);
         drawHinge(t);
     }
 
+    // cherche quel bouton est sous le point p
     bool buttonAt(sf::Vector2f p, Button& result) const override {
         for (const auto& entry : hitboxes)
             if (entry.second.contains(p)) {

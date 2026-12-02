@@ -28,11 +28,13 @@ private:
     const sf::Color ink{60, 60, 70};
     const sf::Color gray{150, 150, 160};
 
+    // change d'etape de l'animation et remet le chrono a 0
     void setPhase(Phase p) {
         phase = p;
         time = 0;
     }
 
+    // position de l'icone du jeu k sur l'ecran du bas
     sf::FloatRect iconRect(int k) const {
         float size = 72, gap = 22;
         float total = GAME_COUNT * size + (GAME_COUNT - 1) * gap;
@@ -41,12 +43,14 @@ private:
 
     const sf::FloatRect panel{36, 46, 440, 150};
 
+    // fond blanc avec des lignes grises
     void drawLinedBackground(sf::RenderTarget& t) const {
         ui::fill(t, {0, 0, 512, 384}, sf::Color(250, 250, 252));
         for (int y = 0; y < 384; y += 8)
             ui::fill(t, {0, (float)y, 512, 1}, sf::Color(232, 234, 240));
     }
 
+    // dessine l'horloge a aiguilles
     void drawClock(sf::RenderTarget& t, sf::Vector2f c, float r) const {
         sf::CircleShape face = ui::circle(c, r, sf::Color::White);
         face.setOutlineColor(sf::Color(190, 195, 205));
@@ -75,6 +79,7 @@ private:
         t.draw(ui::circle(c, 6, ink));
     }
 
+    // dessine le calendrier du mois en cours
     void drawCalendar(sf::RenderTarget& t, sf::FloatRect r) const {
         static const char* months[12] = {"janvier", "février", "mars", "avril", "mai", "juin", "juillet",
                                          "août", "septembre", "octobre", "novembre", "décembre"};
@@ -112,6 +117,7 @@ private:
         }
     }
 
+    // ecran du haut du menu : heure, date, horloge et calendrier
     void drawTopMenu(sf::RenderTarget& t) const {
         drawLinedBackground(t);
         ui::fill(t, {0, 0, 512, 30}, sf::Color(225, 228, 236));
@@ -121,6 +127,7 @@ private:
         drawCalendar(t, {262, 50, 236, 320});
     }
 
+    // ecran du bas du menu : les icones des jeux
     void drawBottomMenu(sf::RenderTarget& t) const {
         drawLinedBackground(t);
         ui::fill(t, {0, 0, 512, 30}, sf::Color(225, 228, 236));
@@ -161,6 +168,7 @@ private:
             ui::text(t, "Touchez le panneau ou appuyez sur A", {256, 353}, 16, ink, ui::Align::Center);
     }
 
+    // ecran du haut de l'avertissement
     void drawWarningTop(sf::RenderTarget& t) const {
         ui::fill(t, {0, 0, 512, 384}, sf::Color::White);
         sf::ConvexShape tri(3);
@@ -177,6 +185,7 @@ private:
         ui::text(t, "Projet POO - Groupe 1", {256, 330}, 16, gray, ui::Align::Center);
     }
 
+    // ecran du bas de l'avertissement (touchez l'ecran pour continuer)
     void drawWarningBottom(sf::RenderTarget& t) const {
         ui::fill(t, {0, 0, 512, 384}, sf::Color::White);
         float blink = 0.5f + 0.5f * std::cos(clock * 3.f);
@@ -186,11 +195,13 @@ private:
                  ui::Align::Center);
     }
 
+    // recouvre l'ecran d'une couleur plus ou moins transparente
     void overlay(sf::RenderTarget& t, sf::Color color, float alpha) const {
         if (alpha > 0)
             ui::fill(t, {0, 0, 512, 384}, ui::withAlpha(color, alpha));
     }
 
+    // fondus entre les etapes
     void drawFades(sf::RenderTarget& t) const {
         if (phase == Phase::Warning)
             overlay(t, sf::Color::Black, 1 - time / 0.4f);
@@ -200,6 +211,7 @@ private:
             overlay(t, sf::Color::White, (time - LAUNCH * 0.45f) / (LAUNCH * 0.55f));
     }
 
+    // lance l'animation de demarrage du jeu
     HomeAction launch() {
         playSound(Sfx::Launch);
         setPhase(Phase::Launch);
@@ -207,10 +219,12 @@ private:
     }
 
 public:
+    // taille de l'image d'un ecran
     sf::Vector2u getDisplaySize() const override {
         return {512, 384};
     }
 
+    // fait avancer les animations et dit quand lancer le jeu
     HomeAction update(float dt) override {
         time += dt;
         clock += dt;
@@ -233,6 +247,7 @@ public:
         return HomeAction::None;
     }
 
+    // gere les boutons selon l'etape (avertissement, menu...)
     HomeAction onButton(Button b) override {
         if (phase == Phase::Open)
             setPhase(Phase::Warning);
@@ -254,10 +269,12 @@ public:
         return HomeAction::None;
     }
 
+    // l'ecran du haut n'est pas tactile, on ignore
     HomeAction onScreenClick(sf::Vector2f) override {
         return HomeAction::None;
     }
 
+    // clic sur l'ecran tactile : passer l'avertissement ou choisir un jeu
     HomeAction onSecondScreenClick(sf::Vector2f p) override {
         if (phase == Phase::Warning) {
             playSound(Sfx::Select);
@@ -279,6 +296,7 @@ public:
         return HomeAction::None;
     }
 
+    // dessine l'ecran du haut selon l'etape
     void drawScreen(sf::RenderTarget& t) override {
         if (phase == Phase::Open)
             ui::fill(t, {0, 0, 512, 384}, sf::Color::Black);
@@ -289,6 +307,7 @@ public:
         drawFades(t);
     }
 
+    // dessine l'ecran du bas selon l'etape
     void drawSecondScreen(sf::RenderTarget& t) override {
         if (phase == Phase::Open)
             ui::fill(t, {0, 0, 512, 384}, sf::Color::Black);
@@ -299,6 +318,7 @@ public:
         drawFades(t);
     }
 
+    // au debut la DS est fermee, sinon on dessine la console normalement
     void drawConsole(sf::RenderTarget& t, const Console& c, const sf::Texture& blank,
                      const sf::Texture& top, const sf::Texture* bottom) override {
         if (phase != Phase::Open) {
@@ -326,6 +346,7 @@ public:
         t.draw(lid);
     }
 
+    // retour a l'accueil apres un jeu
     void returnHome(int game) override {
         playSound(Sfx::Select);
         running = game;
@@ -334,6 +355,7 @@ public:
         setPhase(Phase::Menu);
     }
 
+    // affiche un message en bas de l'ecran pendant 3 s
     void showMessage(const std::string& text, bool error) override {
         playSound(error ? Sfx::Error : Sfx::Select);
         message = text;
@@ -341,6 +363,7 @@ public:
         messageTime = 3;
     }
 
+    // jeu selectionne
     int getSelectedGame() const override {
         return selected;
     }

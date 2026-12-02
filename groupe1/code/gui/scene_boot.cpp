@@ -13,6 +13,7 @@ private:
     float time = 0;
     bool fileError = false;
 
+    // fin de l'allumage : on charge le fichier donne au lancement, sinon on va au menu
     SceneId finish() {
         if (settings.filePath.empty())
             return SceneId::Menu;
@@ -28,13 +29,16 @@ private:
     }
 
 public:
+    // constructeur
     BootScene(Settings& s, Game& g) : settings(s), game(g) {}
 
+    // n'importe quel bouton passe l'animation
     SceneId onButton(Button b) override {
         (void)b;
         return fileError ? SceneId::Menu : finish();
     }
 
+    // fait descendre le logo, puis passe a la suite au bout de quelques secondes
     SceneId update(float dt) override {
         time += dt;
         if (fileError)
@@ -42,6 +46,7 @@ public:
         return time > 2.8f ? finish() : SceneId::None;
     }
 
+    // dessine le logo (ou le message d'erreur si le fichier est mauvais)
     void draw(Screen& s) override {
         s.clear(LIGHTEST);
         if (fileError) {

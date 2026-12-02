@@ -6,6 +6,8 @@
 // regles du jeu de la vie (B3/S23)
 class Rules {
 public:
+    // recoit l'etat actuel d'une cellule et son nombre de voisines vivantes,
+    // renvoie l'etat qu'elle aura a la generation suivante
     const CellState* next(const CellState& current, int aliveNeighbors) const {
         // une pierre reste une pierre
         if (current.isStone())

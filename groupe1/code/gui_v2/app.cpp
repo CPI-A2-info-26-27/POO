@@ -61,6 +61,7 @@ private:
     float muteMessageTime = 0;
     bool muted = false;
 
+    // fabrique des scenes du jeu de la vie
     std::unique_ptr<Scene> makeScene(SceneId id) {
         switch (id) {
             case SceneId::Menu:       return std::make_unique<MenuScene>(settings, game);
@@ -74,6 +75,7 @@ private:
         }
     }
 
+    // change de scene (si id vaut None on reste sur la meme)
     void goTo(SceneId id) {
         if (id != SceneId::None) {
             scene = makeScene(id);
@@ -84,6 +86,7 @@ private:
         }
     }
 
+    // adapte les ecrans a la console choisie (resolution et couleurs)
     void applyConsole() {
         screen.configure(console->getResolution(), console->getPalette());
         second.configure(console->getResolution(), console->getPalette());
@@ -94,6 +97,7 @@ private:
         window.setTitle("Conway " + console->getName() + " - Jeu de la vie");
     }
 
+    // redimensionne la fenetre a la taille de la console, sans depasser l'ecran du pc
     void resizeWindow(sf::Vector2f size) {
         if (fullscreen) {
             fitView();
@@ -105,6 +109,7 @@ private:
         fitView();
     }
 
+    // appele quand le joueur a choisi sa console au lancement
     void choose(int index) {
         consoleIndex = index;
         console = makeConsole(index);
@@ -113,6 +118,7 @@ private:
         openHome();
     }
 
+    // cree l'accueil qui correspond a la console
     static std::unique_ptr<HomeMenu> makeHome(int index) {
         if (index == 0)
             return std::make_unique<GameBoyHome>();
@@ -123,6 +129,7 @@ private:
         return nullptr;
     }
 
+    // ouvre l'accueil de la console actuelle
     void openHome() {
         home = makeHome(consoleIndex);
         inHome = home != nullptr;
@@ -169,6 +176,7 @@ private:
         }
     }
 
+    // bouton HOME : on revient a l'accueil
     void pressHome() {
         if (home && !inHome && !picking) {
             home->returnHome(LIFE);
@@ -176,6 +184,7 @@ private:
         }
     }
 
+    // un bouton est appuye : on l'envoie au jeu externe, au selecteur, a l'accueil ou a la scene
     void pressButton(Button b) {
         if (inOtherGame) {
             console->press(b);
@@ -198,6 +207,7 @@ private:
             goTo(scene->onButton(b));
     }
 
+    // un bouton est relache
     void releaseButton(Button b) {
         if (!picking)
             console->release(b);
@@ -205,6 +215,7 @@ private:
             gameWindow.releaseButton(toPad(b));
     }
 
+    // appui ou relachement d'une gachette (L, ZL, R, ZR)
     void pressTrigger(Pad p, bool down) {
         home->setTriggerPressed(p, down);
         if (down)
@@ -213,6 +224,7 @@ private:
             gameWindow.releaseButton(p);
     }
 
+    // numero de bouton de la manette -> bouton du jeu externe
     static bool joystickToPad(unsigned number, Pad& p) {
         Button b;
         if (joystickToButton(number, b)) {
@@ -226,6 +238,7 @@ private:
         }
     }
 
+    // gere les evenements quand un autre jeu tourne dans l'ecran de la console
     void handleOtherGameEvent(const sf::Event& e) {
         Button b;
         if (e.type == sf::Event::Closed)
@@ -282,6 +295,7 @@ private:
         }
     }
 
+    // gere le clavier et la souris pendant le choix de la console
     void handlePickerEvent(const sf::Event& e) {
         Button b;
         if (e.type == sf::Event::KeyPressed && keyToButton(e.key.code, b))
@@ -293,6 +307,7 @@ private:
         }
     }
 
+    // passe a la console suivante (touche TAB)
     void switchConsole() {
         consoleIndex = (consoleIndex + 1) % CONSOLE_COUNT;
         console = makeConsole(consoleIndex);
@@ -301,6 +316,7 @@ private:
         openHome();
     }
 
+    // clavier -> bouton de la console
     static bool keyToButton(sf::Keyboard::Key key, Button& b) {
         switch (key) {
             case sf::Keyboard::Up:        b = Button::Up; return true;
@@ -320,6 +336,7 @@ private:
         }
     }
 
+    // cherche une manette branchee
     void findPad() {
         int found = -1;
         for (unsigned i = 0; i < sf::Joystick::Count; i++) {
@@ -340,6 +357,7 @@ private:
         padId = found;
     }
 
+    // numeros des boutons de la manette -> boutons de la console
     static bool joystickToButton(unsigned number, Button& b) {
         switch (number) {
             case 1:  b = Button::A; return true;
@@ -352,6 +370,7 @@ private:
         }
     }
 
+    // quand on garde le stick penche, on repete le mouvement regulierement
     void repeatStick(float dt) {
         for (int k = 0; k < 2; k++) {
             if (!stickHeld[k] || inOtherGame)
@@ -383,6 +402,7 @@ private:
         }
     }
 
+    // gere les evenements de la manette (boutons et stick)
     void handleJoystick(const sf::Event& e) {
         Button b;
         unsigned id = e.type == sf::Event::JoystickMoved ? e.joystickMove.joystickId : e.joystickButton.joystickId;
@@ -437,6 +457,7 @@ private:
         }
     }
 
+    // gere un evenement de la fenetre : fermeture, touches, clics...
     void handleEvent(const sf::Event& e) {
         Button b;
         if (inOtherGame) {
@@ -502,6 +523,7 @@ private:
         }
     }
 
+    // garde les proportions de la console quand la fenetre change de taille
     void fitView() {
         sf::FloatRect canvas(0, 0, console->getSize().x, console->getSize().y);
         if (picking)
@@ -518,6 +540,7 @@ private:
         window.setView(view);
     }
 
+    // cree la fenetre, en plein ecran ou pas
     void createWindow() {
         sf::Vector2f size = picking ? picker.getSize() : console->getSize();
         if (fullscreen)
@@ -529,11 +552,13 @@ private:
         resizeWindow(size);
     }
 
+    // convertit un point de la fenetre en point de l'image de l'accueil
     sf::Vector2f toHomeImage(sf::Vector2f p, sf::FloatRect area) const {
         sf::Vector2u size = home->getDisplaySize();
         return {(p.x - area.left) * size.x / area.width, (p.y - area.top) * size.y / area.height};
     }
 
+    // met a jour et dessine l'accueil dans la console
     void drawHome(float dt) {
         doHomeAction(home->update(dt));
         if (!inHome)
@@ -551,12 +576,14 @@ private:
                           two ? &secondImage.getTexture() : nullptr);
     }
 
+    // position et taille de l'ecran de la console en pixels de la fenetre
     void screenPixels(sf::Vector2i& topLeft, sf::Vector2i& size) const {
         sf::FloatRect area = console->getScreenArea();
         topLeft = window.mapCoordsToPixel({area.left, area.top});
         size = window.mapCoordsToPixel({area.left + area.width, area.top + area.height}) - topLeft;
     }
 
+    // dessine la console autour du jeu externe et place la fenetre du jeu sur l'ecran
     void drawOtherGame() {
         bool two = console->getScreenCount() == 2;
         if (two) {
@@ -585,6 +612,7 @@ private:
         }
     }
 
+    // coupe ou remet le son (touche M)
     void toggleMute() {
         muted = SoundBank::get().toggleMute();
         muteMessageTime = 1.5f;
@@ -592,6 +620,7 @@ private:
             home->showMessage(muted ? "Son coupé (M)" : "Son remis (M)", false);
     }
 
+    // lance ou arrete la musique selon l'ecran ou on est
     void updateSounds(float dt) {
         SoundBank& bank = SoundBank::get();
         bool inLife = !picking && !inHome && !inOtherGame && scene;
@@ -623,6 +652,7 @@ private:
         }
     }
 
+    // affiche quelques secondes le message son coupe / son remis
     void drawMuteMessage(float dt) {
         if (muteMessageTime <= 0)
             return;
@@ -632,10 +662,12 @@ private:
     }
 
 public:
+    // lit la liste des jeux (games.txt) a cote de l'exe
     void loadGames(const std::string& exePath) {
         launcher.load(std::filesystem::absolute(std::filesystem::u8path(exePath)).parent_path());
     }
 
+    // constructeur : commence par la premiere console et ouvre la fenetre
     explicit App(const Settings& s) : console(makeConsole(0)), settings(s) {
         createWindow();
     }

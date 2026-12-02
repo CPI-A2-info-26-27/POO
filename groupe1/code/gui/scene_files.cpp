@@ -30,6 +30,7 @@ private:
         std::sort(paths.begin(), paths.end());
     }
 
+    // transforme un chemin en nom lisible (ex : exemples/planeur.txt -> PLANEUR)
     static std::string displayName(const std::string& path) {
         std::string name = std::filesystem::path(path).stem().string();
         for (char& c : name) {
@@ -41,12 +42,14 @@ private:
     }
 
 public:
+    // constructeur : met le fichier donne au lancement en premier puis lit le dossier exemples
     FilesScene(Settings& s, Game& g) : settings(s), game(g) {
         if (!settings.filePath.empty())
             paths.push_back(settings.filePath);
         scanFolder("exemples");
     }
 
+    // haut/bas pour choisir, A pour charger le fichier et lancer la simulation, B pour revenir
     SceneId onButton(Button b) override {
         int count = (int)paths.size();
         if (b == Button::B)
@@ -70,12 +73,14 @@ public:
         return SceneId::None;
     }
 
+    // fait avancer le temps (et disparaitre le message d'erreur)
     SceneId update(float dt) override {
         time += dt;
         message -= dt;
         return SceneId::None;
     }
 
+    // dessine la liste des fichiers
     void draw(Screen& s) override {
         s.clear(LIGHTEST);
         s.drawTextCentered(8, "FICHIERS", DARKEST, 2);

@@ -18,35 +18,43 @@ private:
     bool ignoreCycles = false;
 
 public:
+    // constructeur : la grille fait 1x1 au debut, elle est recreee avec newRandom / loadFile...
     Game() : organism("partie", 1, 1, rules) {}
 
+    // donne acces a la grille (pour la regler ou l'afficher)
     Organism& getOrganism() {
         return organism;
     }
 
+    // pareil mais en lecture seule
     const Organism& getOrganism() const {
         return organism;
     }
 
+    // nombre max de generations (0 = pas de limite)
     void setMaxSteps(int n) {
         maxSteps = n;
     }
 
+    // nouvelle partie avec une grille aleatoire de rows x cols
     void newRandom(int rows, int cols) {
         organism.init_organism(rows, cols);
         resetState();
     }
 
+    // nouvelle partie avec une grille dessinee dans l'editeur (0, 1 ou 2 pour chaque case)
     void newFromValues(int rows, int cols, const std::vector<int>& values) {
         organism.init_from_values(rows, cols, values);
         resetState();
     }
 
+    // nouvelle partie a partir d'un fichier, renvoie false (et le message dans error) si ca rate
     bool loadFile(const std::string& path, std::string& error) {
         resetState();
         return organism.init_from_file(path, error);
     }
 
+    // remet a zero l'etat de la partie (pas finie, pas de cycle)
     void resetState() {
         stable = false;
         period = 0;
@@ -80,10 +88,12 @@ public:
         return 0;
     }
 
+    // true si la grille est revenue a un etat deja vu
     bool isStable() const {
         return stable;
     }
 
+    // periode du cycle trouve (1 = grille figee)
     int getPeriod() const {
         return period;
     }
@@ -93,6 +103,7 @@ public:
         return stable || (maxSteps > 0 && organism.getStep() >= maxSteps);
     }
 
+    // numero de la generation actuelle
     int getGeneration() const {
         return organism.getStep();
     }

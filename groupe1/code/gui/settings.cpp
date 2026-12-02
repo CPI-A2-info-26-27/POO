@@ -17,6 +17,7 @@ struct Settings {
     std::string filePath;
 
     static const int SPEED_COUNT = 6;
+    // temps d'attente entre deux generations, en millisecondes
     int delayMs() const {
         static const int DELAYS[SPEED_COUNT] = {800, 400, 200, 100, 50, 20};
         return DELAYS[speedIndex];

@@ -18,6 +18,7 @@ struct GameInfo {
 
 enum GameId { LIFE = 0, KART = 1, TUX = 2, BLOCKS = 3, GAME_COUNT = 4 };
 
+// liste des jeux proposes sur l'accueil (nom et auteur)
 inline const std::vector<GameInfo>& gameList() {
     static const std::vector<GameInfo> games = {
         {"Jeu de la vie", "Groupe 1"},
@@ -28,6 +29,7 @@ inline const std::vector<GameInfo>& gameList() {
     return games;
 }
 
+// dessine l'image d'un jeu dans le rectangle r
 inline void drawGameArt(sf::RenderTarget& t, sf::FloatRect r, int game) {
     float u = r.width / 100;
     auto at = [&](float x, float y) { return sf::Vector2f(r.left + x * u, r.top + y * u); };
@@ -124,35 +126,44 @@ class HomeMenu {
 public:
     virtual ~HomeMenu() = default;
 
+    // taille de l'image de l'ecran de l'accueil
     virtual sf::Vector2u getDisplaySize() const {
         return {1280, 720};
     }
 
+    // fait avancer les animations, renvoie ce qu'il faut faire (lancer un jeu...)
     virtual HomeAction update(float dt) = 0;
 
+    // un bouton est appuye
     virtual HomeAction onButton(Button b) = 0;
 
+    // clic sur l'ecran, ne fait rien par defaut
     virtual HomeAction onScreenClick(sf::Vector2f p) {
         (void)p;
         return HomeAction::None;
     }
 
+    // dessine l'ecran
     virtual void drawScreen(sf::RenderTarget& t) = 0;
 
+    // clic n'importe ou sur la console, ne fait rien par defaut
     virtual HomeAction onCanvasClick(sf::Vector2f p) {
         (void)p;
         return HomeAction::None;
     }
 
+    // dessine le 2e ecran (noir par defaut)
     virtual void drawSecondScreen(sf::RenderTarget& t) {
         t.clear(sf::Color::Black);
     }
 
+    // clic sur le 2e ecran, ne fait rien par defaut
     virtual HomeAction onSecondScreenClick(sf::Vector2f p) {
         (void)p;
         return HomeAction::None;
     }
 
+    // colle une image dans la zone area en l'etirant
     static void pasteScreen(sf::RenderTarget& t, const sf::Texture& image, sf::FloatRect area) {
         sf::Sprite sprite(image);
         sprite.setPosition(area.left, area.top);
@@ -160,6 +171,7 @@ public:
         t.draw(sprite);
     }
 
+    // dessine la console avec les ecrans de l'accueil
     virtual void drawConsole(sf::RenderTarget& t, const Console& c, const sf::Texture& blank,
                              const sf::Texture& top, const sf::Texture* bottom) {
         c.draw(t, blank, blank);
@@ -168,42 +180,51 @@ public:
             pasteScreen(t, *bottom, c.getSecondScreenArea());
     }
 
+    // dessine la console pendant qu'un jeu tourne
     virtual void drawGameConsole(sf::RenderTarget& t, const Console& c, const sf::Texture& screen,
                                  const sf::Texture& second) {
         c.draw(t, screen, second);
     }
 
+    // zone a afficher dans la fenetre (toute la console par defaut)
     virtual sf::FloatRect getCanvas(const Console& c) const {
         return {0, 0, c.getSize().x, c.getSize().y};
     }
 
+    // true si p est sur le bouton HOME
     virtual bool homeButtonAt(sf::Vector2f p) const {
         (void)p;
         return false;
     }
 
+    // true si p est sur une gachette, et trigger recoit laquelle
     virtual bool triggerAt(sf::Vector2f p, Pad& trigger) const {
         (void)p;
         (void)trigger;
         return false;
     }
 
+    // note qu'une gachette est appuyee ou relachee (pour la dessiner)
     virtual void setTriggerPressed(Pad trigger, bool down) {
         (void)trigger;
         (void)down;
     }
 
+    // appele quand le jeu externe a ete ferme
     virtual void otherGameClosed() {}
 
+    // appele quand on revient a l'accueil depuis un jeu
     virtual void returnHome(int running) {
         (void)running;
     }
 
+    // affiche un message
     virtual void showMessage(const std::string& text, bool error) {
         (void)text;
         (void)error;
     }
 
+    // jeu selectionne sur l'accueil
     virtual int getSelectedGame() const = 0;
 };
 

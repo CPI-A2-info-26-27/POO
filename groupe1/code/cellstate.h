@@ -5,28 +5,39 @@
 
 class CellState {
 public:
+    // destructeur virtuel, obligatoire quand on a des methodes virtuelles
     virtual ~CellState();
+    // true si l'etat est vivant
     virtual bool isAlive() const = 0;
+    // true si c'est une pierre (false par defaut)
     virtual bool isStone() const;
+    // symbole a afficher dans la console
     virtual std::string symbol() const = 0;
 };
 
 class AliveState : public CellState {
 public:
+    // toujours true
     bool isAlive() const override;
+    // carre vert
     std::string symbol() const override;
 };
 
 class DeadState : public CellState {
 public:
+    // toujours false
     bool isAlive() const override;
+    // carre rouge
     std::string symbol() const override;
 };
 
 class StoneState : public CellState {
 public:
+    // toujours false
     bool isAlive() const override;
+    // toujours true
     bool isStone() const override;
+    // carre noir
     std::string symbol() const override;
 };
 

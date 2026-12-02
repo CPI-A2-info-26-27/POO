@@ -18,10 +18,12 @@ private:
     std::vector<TouchButton> buttons;
 
 public:
+    // ajoute un bouton tactile (position, taille, texte et bouton logique associe)
     void add(int x, int y, int w, int h, const std::string& label, Button b) {
         buttons.push_back({x, y, w, h, label, b});
     }
 
+    // dessine tous les boutons tactiles
     void draw(Screen& s) const {
         for (const TouchButton& t : buttons) {
             s.fillRect(t.x, t.y, t.w, t.h, LIGHT);
@@ -31,6 +33,7 @@ public:
         }
     }
 
+    // true si (x, y) est sur un bouton, et result recoit ce bouton
     bool hit(int x, int y, Button& result) const {
         for (const TouchButton& t : buttons)
             if (x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h) {

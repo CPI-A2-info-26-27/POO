@@ -26,12 +26,14 @@ private:
     std::vector<std::unique_ptr<sf::RenderTexture>> pictures;
     int selected = 0;
 
+    // zone ou on dessine la console numero k
     sf::FloatRect slot(int k) const {
         float w = getSize().x / CONSOLE_COUNT;
         return {k * w + 20, 110, w - 40, getSize().y - 200};
     }
 
 public:
+    // constructeur : cree les 3 consoles pour pouvoir les dessiner cote a cote
     ConsolePicker() {
         for (int k = 0; k < CONSOLE_COUNT; k++) {
             consoles.push_back(makeConsole(k));
@@ -52,18 +54,22 @@ public:
         }
     }
 
+    // taille de l'ecran de choix
     sf::Vector2f getSize() const {
         return {1200, 800};
     }
 
+    // numero de la console selectionnee
     int getSelected() const {
         return selected;
     }
 
+    // deplace la selection a gauche (-1) ou a droite (+1)
     void move(int delta) {
         selected = (selected + delta + CONSOLE_COUNT) % CONSOLE_COUNT;
     }
 
+    // selectionne la console sur laquelle on a clique, false si on a clique a cote
     bool click(sf::Vector2f p) {
         for (int k = 0; k < CONSOLE_COUNT; k++)
             if (slot(k).contains(p)) {
@@ -73,6 +79,7 @@ public:
         return false;
     }
 
+    // dessine le titre et les 3 consoles, celle selectionnee est encadree
     void draw(sf::RenderTarget& t) const {
         const Console& any = *consoles[0];
         any.drawLabel(t, "CHOISIS TA CONSOLE", {getSize().x / 2, 30}, 5.f, sf::Color(230, 230, 240));

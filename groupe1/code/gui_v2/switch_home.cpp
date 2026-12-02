@@ -47,10 +47,12 @@ private:
     bool triggerDown[4] = {false, false, false, false};
     static const int TOP_MARGIN = 40;
 
+    // gachette -> numero (0 a 3)
     static int triggerIndex(Pad p) {
         return p == Pad::L ? 0 : p == Pad::ZL ? 1 : p == Pad::R ? 2 : 3;
     }
 
+    // position de chaque gachette
     static sf::FloatRect triggerRect(int k) {
         switch (k) {
             case 0:  return {28, 2, 122, 26};
@@ -60,6 +62,7 @@ private:
         }
     }
 
+    // dessine les gachettes au dessus des Joy-Con
     void drawTriggers(sf::RenderTarget& t, float leftY, float rightY) const {
         const char* names[4] = {"L", "ZL", "R", "ZR"};
         const int order[4] = {1, 0, 3, 2};
@@ -78,19 +81,23 @@ private:
         }
     }
 
+    // position de la vignette du jeu k
     sf::FloatRect tileRect(int k) const {
         return {110.f + k * 268, 170, 256, 256};
     }
 
+    // position de la petite icone k en bas
     sf::Vector2f iconCenter(int k) const {
         return {640.f + (k - (ICON_COUNT - 1) / 2.f) * 100, 535};
     }
 
+    // change d'etape de l'animation et remet le chrono a 0
     void setPhase(Phase p) {
         phase = p;
         time = 0;
     }
 
+    // affiche un message en bas pendant 2 s
     void showToast(const std::string& message, bool error = true) {
         playSound(error ? Sfx::Error : Sfx::Select);
         toast = message;
@@ -113,12 +120,14 @@ private:
         return HomeAction::None;
     }
 
+    // heure, wifi et batterie en haut a droite
     void drawTopBar(sf::RenderTarget& t, sf::Color color) const {
         ui::text(t, ui::clockText(), {1112, 38}, 28, color, ui::Align::Right);
         ui::wifi(t, {1140, 66}, color);
         ui::battery(t, {1170, 47}, color);
     }
 
+    // ecran verrouille
     void drawLock(sf::RenderTarget& t) const {
         sf::VertexArray bg(sf::Quads, 4);
         bg[0] = {{0, 0}, sf::Color(26, 30, 42)};
@@ -139,6 +148,7 @@ private:
         }
     }
 
+    // dessine le symbole de l'icone k
     void drawIconGlyph(sf::RenderTarget& t, int k, sf::Vector2f c) const {
         sf::Color gray(90, 90, 90);
         if (k == 0) {
@@ -189,6 +199,7 @@ private:
         }
     }
 
+    // cadre qui clignote autour de l'element choisi
     void drawSelectionFrame(sf::RenderTarget& t, sf::FloatRect r) const {
         float pulse = 0.65f + 0.35f * std::sin(clock * 4.f);
         sf::RectangleShape frame({r.width + 12, r.height + 12});
@@ -199,6 +210,7 @@ private:
         t.draw(frame);
     }
 
+    // dessine l'accueil : les vignettes des jeux et les icones
     void drawHome(sf::RenderTarget& t) const {
         ui::fill(t, {0, 0, 1280, 720}, background);
 
@@ -254,6 +266,7 @@ private:
         }
     }
 
+    // la vignette du jeu s'agrandit jusqu'a remplir l'ecran
     void drawLaunch(sf::RenderTarget& t) const {
         drawHome(t);
         float k = ui::easeOut(time / (LAUNCH * 0.6f));
@@ -269,6 +282,7 @@ private:
     }
 
 public:
+    // fait avancer les animations et dit quand lancer le jeu
     HomeAction update(float dt) override {
         time += dt;
         clock += dt;
@@ -298,6 +312,7 @@ public:
         return HomeAction::None;
     }
 
+    // gere les boutons selon l'etape (verrouillage, accueil...)
     HomeAction onButton(Button b) override {
         switch (phase) {
             case Phase::Attach:
@@ -346,6 +361,7 @@ public:
         return HomeAction::None;
     }
 
+    // clic sur une vignette : la selectionne, ou lance le jeu si elle l'etait deja
     HomeAction onScreenClick(sf::Vector2f p) override {
         if (phase != Phase::Home)
             return onButton(Button::A);
@@ -372,6 +388,7 @@ public:
         return HomeAction::None;
     }
 
+    // dessine l'ecran selon l'etape
     void drawScreen(sf::RenderTarget& t) override {
         if (phase == Phase::Attach || phase == Phase::Sleep) {
             ui::fill(t, {0, 0, 1280, 720}, sf::Color::Black);
@@ -407,6 +424,7 @@ public:
             ui::fill(t, {0, 0, 1280, 720}, ui::withAlpha(sf::Color::Black, fadeIn / 0.3f));
     }
 
+    // dessine la console (les Joy-Con glissent en place au debut)
     void drawConsole(sf::RenderTarget& t, const Console& c, const sf::Texture& blank,
                      const sf::Texture& top, const sf::Texture* bottom) override {
         sf::Transform shakeMove;
@@ -438,16 +456,19 @@ public:
         }
     }
 
+    // dessine la console pendant qu'un jeu tourne
     void drawGameConsole(sf::RenderTarget& t, const Console& c, const sf::Texture& screen,
                          const sf::Texture& second) override {
         drawTriggers(t, 0, 0);
         c.draw(t, screen, second);
     }
 
+    // zone a afficher, avec de la place en haut pour les gachettes
     sf::FloatRect getCanvas(const Console& c) const override {
         return {0, -(float)TOP_MARGIN, c.getSize().x, c.getSize().y + TOP_MARGIN};
     }
 
+    // true si p est sur une gachette
     bool triggerAt(sf::Vector2f p, Pad& trigger) const override {
         const Pad pads[4] = {Pad::L, Pad::ZL, Pad::R, Pad::ZR};
         for (int k : {0, 2, 1, 3}) {
@@ -460,15 +481,18 @@ public:
         return false;
     }
 
+    // note qu'une gachette est appuyee ou relachee
     void setTriggerPressed(Pad trigger, bool down) override {
         triggerDown[triggerIndex(trigger)] = down;
     }
 
+    // true si p est sur le bouton HOME
     bool homeButtonAt(sf::Vector2f p) const override {
         sf::Vector2f d = p - sf::Vector2f(1208, 490);
         return d.x * d.x + d.y * d.y < 20 * 20;
     }
 
+    // retour a l'accueil apres un jeu
     void returnHome(int game) override {
         playSound(Sfx::Select);
         running = game;
@@ -478,10 +502,12 @@ public:
         setPhase(Phase::Home);
     }
 
+    // affiche un message
     void showMessage(const std::string& text, bool error) override {
         showToast(text, error);
     }
 
+    // jeu selectionne
     int getSelectedGame() const override {
         return selectedTile;
     }

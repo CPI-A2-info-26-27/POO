@@ -21,10 +21,12 @@ private:
 
     std::vector<std::vector<int>> undoStack;
 
+    // calcule comment la grille est placee sur l'ecran
     GridView view() const {
         return GridView(settings.rows, settings.cols, 1, 1, W - 2, H - 14);
     }
 
+    // valeur de la case (r, c) : 0 morte, 1 vivante, 2 pierre
     int& cellAt(int r, int c) {
         return cells[r * settings.cols + c];
     }
@@ -48,10 +50,12 @@ private:
     }
 
 public:
+    // constructeur : grille vide avec le curseur au milieu
     EditorScene(Settings& s, Game& g)
         : settings(s), game(g), cells(s.rows * s.cols, 0),
           cursorRow(s.rows / 2), cursorCol(s.cols / 2) {}
 
+    // fleches = deplacer le curseur, A = poser, B = annuler, SELECT = changer de motif, START = lancer
     SceneId onButton(Button b) override {
         switch (b) {
             case Button::Up:     cursorRow = (cursorRow + settings.rows - 1) % settings.rows; break;
@@ -75,6 +79,7 @@ public:
         return SceneId::None;
     }
 
+    // un clic sur une case y met le curseur et pose le motif
     SceneId onScreenClick(int x, int y) override {
         int r, c;
         if (view().cellAt(x, y, r, c)) {
@@ -85,15 +90,18 @@ public:
         return SceneId::None;
     }
 
+    // fait avancer le temps (pour faire clignoter le curseur)
     SceneId update(float dt) override {
         time += dt;
         return SceneId::None;
     }
 
+    // placement de la grille sur l'ecran du bas de la DS
     GridView touchView() const {
         return GridView(settings.rows, settings.cols, 1, 1, W - 2, H - 24);
     }
 
+    // boutons tactiles de l'editeur sur la DS
     TouchPad touchButtons() const override {
         TouchPad pad;
         int y = H - 21, w = (W - 16) / 3;
@@ -103,12 +111,14 @@ public:
         return pad;
     }
 
+    // sur la DS on dessine aussi la grille sur l'ecran tactile
     void drawSecondScreen(Screen& s) override {
         s.clear(LIGHTEST);
         drawGrid(s, touchView());
         touchButtons().draw(s);
     }
 
+    // clic sur l'ecran tactile : un bouton ou une case
     SceneId onSecondScreenClick(int x, int y) override {
         Button b;
         if (touchButtons().hit(x, y, b))
@@ -122,6 +132,7 @@ public:
         return SceneId::None;
     }
 
+    // dessine la grille et en bas le nom du motif choisi
     void draw(Screen& s) override {
         s.clear(LIGHTEST);
         drawGrid(s, view());
@@ -133,6 +144,7 @@ public:
     }
 
 private:
+    // dessine toutes les cases et le curseur
     void drawGrid(Screen& s, const GridView& v) {
         v.drawBackground(s, settings.toroidal);
         for (int r = 0; r < settings.rows; r++)

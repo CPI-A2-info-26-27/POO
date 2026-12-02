@@ -30,10 +30,12 @@ private:
 
     std::map<Button, sf::FloatRect> hitboxes;
 
+    // decale un bouton de 2 pixels vers le bas quand il est appuye
     sf::Vector2f offset(Button b) const {
         return isPressed(b) ? sf::Vector2f(0, 2) : sf::Vector2f(0, 0);
     }
 
+    // dessine le corps d'une Joy-Con avec un degrade
     void drawJoyCon(sf::RenderTarget& t, sf::FloatRect r, sf::Color top, sf::Color bottom, bool left) const {
         float big = 72, small = 3;
         float tl = left ? big : small, bl = left ? big : small;
@@ -46,6 +48,7 @@ private:
                                     8, 8, 8, 8, sf::Color::White), shine, sf::Color(255, 255, 255, 0)));
     }
 
+    // dessine un bouton rond
     void drawRoundButton(sf::RenderTarget& t, Button b, sf::Vector2f c) const {
         t.draw(circle(c + sf::Vector2f(0, 1), radius + 3, ring));
         bool down = isPressed(b);
@@ -53,6 +56,7 @@ private:
                         down ? buttonBottom : buttonTop, down ? buttonTop : buttonBottom));
     }
 
+    // dessine une fleche (pour les boutons de direction)
     void drawArrow(sf::RenderTarget& t, sf::Vector2f c, sf::Vector2f dir) const {
         sf::Vector2f side(-dir.y, dir.x);
         sf::ConvexShape tri(3);
@@ -63,6 +67,7 @@ private:
         t.draw(tri);
     }
 
+    // dessine un stick
     void drawStick(sf::RenderTarget& t, sf::Vector2f c) const {
         t.draw(circle(c + sf::Vector2f(0, 2), 36, sf::Color(0, 0, 0, 80)));
         t.draw(circle(c, 35, ring));
@@ -70,6 +75,7 @@ private:
         t.draw(gradient(circle(c, 21, sf::Color::White), sf::Color(40, 40, 46), sf::Color(70, 70, 78)));
     }
 
+    // dessine le bouton - ou +
     void drawMinusPlus(sf::RenderTarget& t, Button b, sf::Vector2f c, bool plus) const {
         sf::Vector2f p = c + offset(b);
         t.draw(gradient(roundedRect({p.x - 12, p.y - 3.5f, 24, 7}, 3, 3, 3, 3, sf::Color::White),
@@ -79,6 +85,7 @@ private:
                             buttonTop, buttonBottom));
     }
 
+    // dessine la Joy-Con bleue (gauche) avec ses boutons
     void drawLeftJoyCon(sf::RenderTarget& t) const {
         drawJoyCon(t, leftJoyCon, blueTop, blueBottom, true);
         drawMinusPlus(t, Button::Select, minusCenter, false);
@@ -98,6 +105,7 @@ private:
         t.draw(circle(captureCenter, 6, ring));
     }
 
+    // dessine la Joy-Con rouge (droite) avec ses boutons
     void drawRightJoyCon(sf::RenderTarget& t) const {
         drawJoyCon(t, rightJoyCon, redTop, redBottom, false);
         drawMinusPlus(t, Button::Start, plusCenter, true);
@@ -127,6 +135,7 @@ private:
         t.draw(house);
     }
 
+    // dessine la tablette du milieu avec l'ecran
     void drawTablet(sf::RenderTarget& t, const sf::Texture& screen) const {
         sf::FloatRect r = tabletRect;
         t.draw(roundedRect({220, 22, 26, 12}, 3, 3, 0, 0, sf::Color(55, 55, 60)));
@@ -159,6 +168,7 @@ private:
     }
 
 public:
+    // constructeur : place les zones cliquables de chaque bouton
     Switch() {
         const Button arrows[4] = {Button::Up, Button::Right, Button::Down, Button::Left};
         const Button face[4] = {Button::X, Button::A, Button::B, Button::Y};
@@ -173,27 +183,33 @@ public:
         hitboxes[Button::Start]  = {plusCenter.x - 16, plusCenter.y - 16, 32, 32};
     }
 
+    // nom de la console
     std::string getName() const override {
         return "SWITCH";
     }
 
+    // taille de la console dessinee
     sf::Vector2f getSize() const override {
         return {1320, 700};
     }
 
+    // resolution de l'ecran (16:9)
     sf::Vector2i getResolution() const override {
         return {320, 180};
     }
 
+    // couleurs de l'ecran
     Palette getPalette() const override {
         return {{sf::Color(245, 246, 250), sf::Color(120, 210, 235),
                  sf::Color(230, 50, 65), sf::Color(25, 28, 40)}};
     }
 
+    // position de l'ecran
     sf::FloatRect getScreenArea() const override {
         return {180, 60, 960, 540};
     }
 
+    // dessine toute la Switch
     void draw(sf::RenderTarget& t, const sf::Texture& screen, const sf::Texture&) const override {
         drawLeftJoyCon(t);
         drawRightJoyCon(t);
@@ -202,6 +218,7 @@ public:
                   {660, 668}, 1.5f, sf::Color(120, 120, 135));
     }
 
+    // cherche quel bouton est sous le point p
     bool buttonAt(sf::Vector2f p, Button& result) const override {
         for (const auto& entry : hitboxes)
             if (entry.second.contains(p)) {

@@ -41,15 +41,18 @@ private:
     const sf::Color screenOn{155, 188, 15};
     const sf::Color green3{48, 98, 48}, green4{15, 56, 15};
 
+    // change d'etape de l'animation et remet le chrono a 0
     void setPhase(Phase p) {
         phase = p;
         time = 0;
     }
 
+    // position de la cartouche k sur l'etagere
     sf::Vector2f shelfPos(int k) const {
         return {755.f + (k % 2) * 265, 150.f + (k / 2) * 300};
     }
 
+    // forme d'une cartouche (coin coupe en haut a droite)
     sf::ConvexShape cartShape(sf::Color color) const {
         sf::ConvexShape s(5);
         s.setPoint(0, {6, 0});
@@ -61,6 +64,7 @@ private:
         return s;
     }
 
+    // dessine une fois pour toutes l'avant et l'arriere des cartouches
     void makeTextures() {
         if (back)
             return;
@@ -99,6 +103,7 @@ private:
         back->display();
     }
 
+    // dessine une cartouche (flip < 0 = on voit l'arriere)
     void drawCartridge(sf::RenderTarget& t, int game, sf::Vector2f center, float scale, float flip,
                        float angle, bool shadow) const {
         const sf::Texture& tex = flip >= 0 ? fronts[game]->getTexture() : back->getTexture();
@@ -147,11 +152,13 @@ private:
         }
     }
 
+    // temps de l'animation d'insertion qui correspond au moment de l'ejection (on la joue a l'envers)
     float ejectToInsertTime() const {
         float k = time / EJECT_END;
         return SLIDE_END * (1 - k);
     }
 
+    // position de l'interrupteur on/off (0 = eteint, 1 = allume)
     float switchPosition() const {
         if (phase == Phase::Insert)
             return ui::easeOut((time - SWITCH_START) / 0.2f);
@@ -160,10 +167,12 @@ private:
         return (phase == Phase::Boot || phase == Phase::Playing) ? 1.f : 0.f;
     }
 
+    // true si la console est allumee
     bool powered() const {
         return (phase == Phase::Insert && time >= POWER_ON) || phase == Phase::Boot || phase == Phase::Playing;
     }
 
+    // petite secousse quand la cartouche arrive au fond
     sf::Vector2f shakeOffset() const {
         if (phase != Phase::Insert || time < SLIDE_END || time > SLIDE_END + 0.18f)
             return {0, 0};
@@ -171,6 +180,7 @@ private:
         return {0, 5 * (1 - k) * std::sin(k * 30)};
     }
 
+    // dessine la coque de la Game Boy avec l'ecran
     void drawShell(sf::RenderTarget& t, const Console& c, const sf::Texture& screen, bool hdScreen,
                    const sf::Texture& blank) {
         sf::Vector2f size = c.getSize();
@@ -196,6 +206,7 @@ private:
         t.draw(s);
     }
 
+    // etincelles quand la cartouche est inseree
     void drawSparks(sf::RenderTarget& t) const {
         float k = (time - SLIDE_END) / 0.3f;
         if (phase != Phase::Insert || k < 0 || k > 1)
@@ -209,6 +220,7 @@ private:
         }
     }
 
+    // dessine l'etagere avec les cartouches
     void drawShelf(sf::RenderTarget& t) const {
         t.draw(ui::roundRect({600, -10, 570, 630}, 24, sf::Color(40, 40, 48)));
         ui::pixelText(t, "CHOISIS UNE CARTOUCHE", {885, -150}, 5, sf::Color(230, 230, 240));
@@ -230,10 +242,12 @@ private:
     }
 
 public:
+    // taille de l'image de l'ecran
     sf::Vector2u getDisplaySize() const override {
         return {320, 288};
     }
 
+    // zone visible : on zoome sur la console quand la cartouche est inseree
     sf::FloatRect getCanvas(const Console&) const override {
         float k = 0;
         if (phase == Phase::Insert)
@@ -246,10 +260,12 @@ public:
                 WIDE.width + (CLOSE.width - WIDE.width) * k, WIDE.height + (CLOSE.height - WIDE.height) * k};
     }
 
+    // true si le chrono vient de depasser mark pendant cette image
     bool crossed(float mark, float dt) const {
         return time - dt < mark && time >= mark;
     }
 
+    // fait avancer les animations et dit quand lancer le jeu
     HomeAction update(float dt) override {
         time += dt;
         clock += dt;
@@ -282,6 +298,7 @@ public:
         return HomeAction::None;
     }
 
+    // fleches pour choisir une cartouche, A pour l'inserer, B pour l'ejecter
     HomeAction onButton(Button b) override {
         if (phase == Phase::Playing && inserted != LIFE && (b == Button::B || b == Button::Select)) {
             setPhase(Phase::Eject);
@@ -300,6 +317,7 @@ public:
         return HomeAction::None;
     }
 
+    // clic sur une cartouche de l'etagere
     HomeAction onCanvasClick(sf::Vector2f p) override {
         if (phase != Phase::Shelf)
             return HomeAction::None;
@@ -316,6 +334,7 @@ public:
         return HomeAction::None;
     }
 
+    // dessine l'ecran (eteint, logo ou message)
     void drawScreen(sf::RenderTarget& t) override {
         if (!powered()) {
             ui::fill(t, {0, 0, 320, 288}, screenOff);
@@ -336,6 +355,7 @@ public:
         }
     }
 
+    // dessine l'etagere, la cartouche qui bouge et la console
     void drawConsole(sf::RenderTarget& t, const Console& c, const sf::Texture& blank,
                      const sf::Texture& top, const sf::Texture*) override {
         makeTextures();
@@ -363,6 +383,7 @@ public:
         drawSparks(t);
     }
 
+    // dessine la console pendant qu'un jeu tourne
     void drawGameConsole(sf::RenderTarget& t, const Console& c, const sf::Texture& screen,
                          const sf::Texture&) override {
         makeTextures();
@@ -371,6 +392,7 @@ public:
         drawShell(t, c, screen, false, screen);
     }
 
+    // retour a l'accueil : on ejecte la cartouche
     void returnHome(int) override {
         if (inserted >= 0) {
             playSound(Sfx::Click);
@@ -378,15 +400,18 @@ public:
         }
     }
 
+    // le jeu externe s'est ferme : on revient a l'accueil
     void otherGameClosed() override {
         returnHome(0);
     }
 
+    // message affiche sur l'ecran
     void showMessage(const std::string&, bool error) override {
         playSound(error ? Sfx::Error : Sfx::Select);
         message = error ? "NON INSTALLE" : "JEU LANCE !";
     }
 
+    // jeu selectionne
     int getSelectedGame() const override {
         return selected;
     }

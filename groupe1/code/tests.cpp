@@ -55,6 +55,7 @@ bool gridAfterFile(const std::string& startFile, int n, const std::string& expec
     return currentValues(start) == currentValues(expected);
 }
 
+// teste directement Rules::next() sur tous les cas (naissance, survie, mort)
 void testRules() {
     Rules rules;
     check(rules.next(DEAD_STATE, 3)  == &ALIVE_STATE, "regles : une morte avec 3 voisines nait");
@@ -101,6 +102,7 @@ const std::vector<int> GLIDER_MOVED = {
     0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0 };
 
+// un bloc 2x2 ne doit jamais bouger
 void testBlock() {
     check(gridAfter(4, 4, BLOCK, 10, BLOCK), "bloc 2x2 : identique apres 10 generations");
 
@@ -123,6 +125,7 @@ void testBlinker() {
     check(game.isStable() && game.getPeriod() == 2, "clignotant : Game detecte un cycle de periode 2");
 }
 
+// apres 4 generations le planeur s'est decale d'une case en diagonale
 void testGlider() {
     check(gridAfter(6, 6, GLIDER, 4, GLIDER_MOVED), "planeur : decale d'une case apres 4 generations");
 }
@@ -144,6 +147,7 @@ void testToroidal() {
     check(gridAfter(5, 5, cut, 1, vertical, true), "tore : le clignotant traverse le bord");
 }
 
+// une pierre ne change jamais, meme entouree de cellules vivantes
 void testStones() {
     const std::vector<int> start = {
         0, 0, 0, 0,
@@ -153,6 +157,7 @@ void testStones() {
     check(gridAfter(4, 4, start, 5, start), "pierres : une ligne de pierres ne change pas");
 }
 
+// fichier qui n'existe pas, sauvegarde + relecture, et un fichier exemple
 void testFiles() {
     Rules rules;
     Organism o("test", 1, 1, rules);

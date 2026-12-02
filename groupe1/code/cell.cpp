@@ -13,16 +13,20 @@ private:
     std::list<Cell*> neighbors;
 
 public:
+    // constructeur : la cellule commence avec l'etat donne (vivante, morte ou pierre)
     explicit Cell(const CellState* initial) : state(initial), nextState(initial) {}
 
+    // true si la cellule est vivante en ce moment
     bool isAlive() const {
         return state->isAlive();
     }
 
+    // renvoie l'etat actuel de la cellule
     const CellState* getState() const {
         return state;
     }
 
+    // ajoute une voisine a la liste (appele une seule fois, quand on cree la grille)
     void addNeighbor(Cell* c) {
         neighbors.push_back(c);
     }

@@ -13,6 +13,7 @@ private:
     std::map<std::string, std::string> paths;
     std::map<std::string, std::string> options;
 
+    // enleve les espaces au debut et a la fin
     static std::string trim(const std::string& s) {
         size_t a = s.find_first_not_of(" \t\r\n");
         size_t b = s.find_last_not_of(" \t\r\n");
@@ -39,11 +40,13 @@ public:
         }
     }
 
+    // options de lancement d'un jeu
     std::string optionsOf(const std::string& title) const {
         auto it = options.find(title);
         return it == options.end() ? "" : it->second;
     }
 
+    // chemin de l'exe d'un jeu (vide si le jeu n'est pas installe)
     std::filesystem::path pathOf(const std::string& title) const {
         auto it = paths.find(title);
         if (it == paths.end())
@@ -53,6 +56,7 @@ public:
         return std::filesystem::is_regular_file(exe, ec) ? exe : std::filesystem::path();
     }
 
+    // lance un jeu tout seul, false s'il n'est pas trouve
     bool launch(const std::string& title) const {
         auto it = paths.find(title);
         if (it == paths.end())

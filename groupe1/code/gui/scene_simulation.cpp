@@ -15,6 +15,7 @@ private:
     float clock = 0;
     float time = 0;
 
+    // nombre de cellules vivantes a la generation gen
     int populationAt(int gen) const {
         const std::vector<bool>& alive = game.getOrganism().getGrid(gen);
         int count = 0;
@@ -24,13 +25,16 @@ private:
         return count;
     }
 
+    // nombre de cellules vivantes maintenant
     int population() const {
         return populationAt(game.getOrganism().getStep());
     }
 
 public:
+    // constructeur
     SimulationScene(Settings& s, Game& g) : settings(s), game(g) {}
 
+    // START = pause, haut/bas = vitesse, A = une generation, SELECT = replay, B = menu
     SceneId onButton(Button b) override {
         switch (b) {
             case Button::Start:
@@ -66,6 +70,7 @@ public:
         return SceneId::None;
     }
 
+    // boutons tactiles de la simulation sur la DS
     TouchPad touchButtons() const override {
         TouchPad pad;
         int y = H - 30, w = 38, gap = (W - 6 * w) / 7;
@@ -78,6 +83,7 @@ public:
         return pad;
     }
 
+    // ecran du bas de la DS : statistiques et boutons
     void drawSecondScreen(Screen& s) override {
         int gen = game.getOrganism().getStep();
         s.clear(LIGHTEST);
@@ -103,6 +109,7 @@ public:
         touchButtons().draw(s);
     }
 
+    // dessine la grille et le bandeau du bas (generation, vitesse, fin de partie)
     void draw(Screen& s) override {
         const Organism& o = game.getOrganism();
         int gen = o.getStep();

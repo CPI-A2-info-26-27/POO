@@ -30,6 +30,7 @@ inline sf::Font& font() {
 
 enum class Align { Left, Center, Right };
 
+// ecrit un texte (aligne a gauche, au centre ou a droite)
 inline void text(sf::RenderTarget& t, const std::string& str, sf::Vector2f pos, unsigned size,
                  sf::Color color, Align align = Align::Left) {
     sf::Text txt(sf::String::fromUtf8(str.begin(), str.end()), font(), size);
@@ -43,6 +44,7 @@ inline void text(sf::RenderTarget& t, const std::string& str, sf::Vector2f pos, 
     t.draw(txt);
 }
 
+// rectangle aux coins arrondis
 inline sf::ConvexShape roundRect(sf::FloatRect r, float radius, sf::Color color) {
     const int STEPS = 8;
     const float PI = 3.14159265f;
@@ -62,6 +64,7 @@ inline sf::ConvexShape roundRect(sf::FloatRect r, float radius, sf::Color color)
     return s;
 }
 
+// cercle centre sur center
 inline sf::CircleShape circle(sf::Vector2f center, float radius, sf::Color color) {
     sf::CircleShape c(radius, 48);
     c.setOrigin(radius, radius);
@@ -70,6 +73,7 @@ inline sf::CircleShape circle(sf::Vector2f center, float radius, sf::Color color
     return c;
 }
 
+// rectangle plein
 inline void fill(sf::RenderTarget& t, sf::FloatRect r, sf::Color color) {
     sf::RectangleShape s({r.width, r.height});
     s.setPosition(r.left, r.top);
@@ -84,11 +88,13 @@ inline float easeOut(float k) {
     return 1 - (1 - k) * (1 - k) * (1 - k);
 }
 
+// meme couleur mais transparente (alpha entre 0 et 1)
 inline sf::Color withAlpha(sf::Color c, float alpha) {
     c.a = (sf::Uint8)(255 * std::max(0.f, std::min(1.f, alpha)));
     return c;
 }
 
+// heure actuelle, ex 14:05
 inline std::string clockText() {
     std::time_t now = std::time(nullptr);
     std::tm* tm = std::localtime(&now);
@@ -97,6 +103,7 @@ inline std::string clockText() {
     return buf;
 }
 
+// date actuelle, ex mer. 2 dec.
 inline std::string dateText() {
     static const char* days[7] = {"dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."};
     static const char* months[12] = {"janv.", "févr.", "mars", "avr.", "mai", "juin",
@@ -106,6 +113,7 @@ inline std::string dateText() {
     return std::string(days[tm->tm_wday]) + " " + std::to_string(tm->tm_mday) + " " + months[tm->tm_mon];
 }
 
+// dessine l'icone de batterie
 inline void battery(sf::RenderTarget& t, sf::Vector2f p, sf::Color color) {
     sf::RectangleShape body({34, 17});
     body.setPosition(p);
@@ -117,6 +125,7 @@ inline void battery(sf::RenderTarget& t, sf::Vector2f p, sf::Color color) {
     fill(t, {p.x + 3, p.y + 3, 24, 11}, color);
 }
 
+// dessine l'icone wifi
 inline void wifi(sf::RenderTarget& t, sf::Vector2f c, sf::Color color) {
     const float PI = 3.14159265f;
     for (int k = 1; k <= 3; k++) {
@@ -133,6 +142,7 @@ inline void wifi(sf::RenderTarget& t, sf::Vector2f c, sf::Color color) {
     t.draw(circle(c + sf::Vector2f(0, -1), 2, color));
 }
 
+// ecrit un texte avec la police pixel
 inline void pixelText(sf::RenderTarget& t, const std::string& str, sf::Vector2f pos, float pixel,
                       sf::Color color, bool centered = true) {
     static PixelFont font;

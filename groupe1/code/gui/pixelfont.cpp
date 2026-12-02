@@ -14,6 +14,7 @@ public:
     static const int WIDTH = 5;
     static const int HEIGHT = 7;
 
+    // constructeur : dessine chaque lettre avec des # dans une grille 5x7
     PixelFont() {
         glyphs['A'] = {".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"};
         glyphs['B'] = {"####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."};
@@ -67,6 +68,7 @@ public:
         glyphs[')'] = {".#...", "..#..", "...#.", "...#.", "...#.", "..#..", ".#..."};
     }
 
+    // true si le pixel (x, y) de la lettre c est allume
     bool isOn(char c, int x, int y) const {
         auto it = glyphs.find(c);
         if (it == glyphs.end())
@@ -74,6 +76,7 @@ public:
         return it->second[y][x] == '#';
     }
 
+    // largeur d'un texte en pixels
     static int textWidth(const std::string& text) {
         if (text.empty())
             return 0;

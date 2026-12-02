@@ -13,12 +13,14 @@ private:
     int ox, oy;
 
 public:
+    // constructeur : calcule la taille d'une case pour que la grille tienne dans le rectangle (x, y, w, h)
     GridView(int rows, int cols, int x, int y, int w, int h) : rows(rows), cols(cols) {
         cell = std::max(1, std::min(w / cols, h / rows));
         ox = x + (w - cols * cell) / 2;
         oy = y + (h - rows * cell) / 2;
     }
 
+    // dessine le fond de la grille et son contour (en pointilles si torique)
     void drawBackground(Screen& s, bool toroidal) const {
         s.fillRect(ox, oy, cols * cell, rows * cell, cell >= 3 ? LIGHT : LIGHTEST);
         for (int x = ox - 1; x <= ox + cols * cell; x++)
@@ -33,11 +35,13 @@ public:
             }
     }
 
+    // colorie une case
     void drawCell(Screen& s, int row, int col, Shade shade) const {
         int size = cell >= 3 ? cell - 1 : cell;
         s.fillRect(ox + col * cell, oy + row * cell, size, size, shade);
     }
 
+    // dessine un carre autour d'une case (le curseur de l'editeur)
     void drawCursor(Screen& s, int row, int col, Shade shade) const {
         s.frameRect(ox + col * cell - 1, oy + row * cell - 1, cell + 1, cell + 1, shade);
     }
@@ -51,6 +55,7 @@ public:
         return row < rows && col < cols;
     }
 
+    // dessine toute une generation (before = generation d'avant, pour afficher une trainee)
     void drawGeneration(Screen& s, const std::vector<bool>& alive, const std::vector<bool>& stones,
                         const std::vector<bool>* before) const {
         for (int r = 0; r < rows; r++)

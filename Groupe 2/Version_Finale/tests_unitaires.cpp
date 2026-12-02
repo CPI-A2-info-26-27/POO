@@ -1,8 +1,6 @@
 // Tests unitaires de la logique du jeu (Organism, Cell, Rules). Aucune fenêtre n'est nécessaire.
-//
 // Un test unitaire vérifie la grille calculée à l'itération t : il est paramétré par une grille de départ,
 // un nombre d'itérations et la grille attendue après ces itérations.
-//
 // Programme séparé, sans SFML :
 //   g++ -std=c++17 -Wall tests_unitaires.cpp -o tests_unitaires
 //   ./tests_unitaires                                       tests intégrés

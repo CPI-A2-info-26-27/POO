@@ -54,10 +54,15 @@ const unsigned short KEY_SPACE = 0x20, KEY_ENTER = 0x0D, KEY_ESCAPE = 0x1B, KEY_
 // La table d'un jeu : une touche par bouton.
 struct GameKeys {
     Key keys[PAD_COUNT];
-    bool joystickToGame = false;   // la vraie manette passe-t-elle par cette table ? (voir app.cpp)
+    bool joystickToGame = false;   // la vraie manette passe-t-elle par joyKeys ? (voir app.cpp)
+    // V3 : touches envoyées quand on appuie sur un bouton de la VRAIE manette (Joy-Con)
+    // pendant le jeu, pour les boutons que le jeu ne comprend pas tout seul.
+    // Vide pour la plupart des jeux : ils lisent la manette eux-mêmes.
+    Key joyKeys[PAD_COUNT];
 
     Key& operator[](Pad p) { return keys[(int)p]; }
     Key keyOf(Pad p) const { return keys[(int)p]; }
+    Key joyKeyOf(Pad p) const { return joyKeys[(int)p]; }
 };
 
 inline GameKeys keysFor(const std::string& title) {
@@ -128,10 +133,17 @@ inline GameKeys keysFor(const std::string& title) {
         k[Pad::B] = vk(KEY_ESCAPE);
         k[Pad::Plus] = vk(KEY_ESCAPE);
     }
-    // Les 3 jeux savent lire eux-mêmes une manette : la vraie Joy-Con n'a donc pas besoin
-    // de passer par cette table (sinon chaque bouton compterait deux fois). Mettre true
-    // pour un jeu qui ne gère pas les manettes : app.cpp lui enverra alors la Joy-Con ici.
+    // Les 3 jeux savent lire eux-mêmes une manette : la vraie Joy-Con n'a en général pas
+    // besoin de passer par nous (sinon chaque bouton compterait deux fois).
     k.joystickToGame = false;
+    if (title == "SuperTux") {
+        // SuperTux lit la manette lui-même, mais avec des boutons fixés dans son code :
+        // B = sauter, Y = courir / lancer, et A et X ne font rien en jeu. Pour avoir les
+        // touches d'un vrai Mario, notre console complète avec le clavier SuperTux :
+        k.joystickToGame = true;
+        k.joyKeys[(int)Pad::A] = vk(KEY_SPACE);   // A (Joy-Con) : sauter, comme B
+        k.joyKeys[(int)Pad::X] = vk(KEY_CTRL);    // X (Joy-Con) : courir / lancer, comme Y (tenu = courir)
+    }
     return k;
 }
 

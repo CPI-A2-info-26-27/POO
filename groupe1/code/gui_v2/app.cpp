@@ -287,29 +287,22 @@ private:
             releaseButton(mouseButton);              // ... jusqu'à ce qu'on relâche la souris
             mouseButtonDown = false;
         }
-        // La manette : SFML la lit même quand le jeu a le focus. Les 3 jeux lisent eux-mêmes
-        // la manette : on ne fait rien, sinon chaque bouton compterait deux fois.
-        // Pour un jeu qui ne sait pas le faire (joystickToGame), elle passe par la table.
-        else if (gameWindow.joystickToGame()) {
+        // La manette : SFML la lit même quand le jeu a le focus. Les jeux lisent eux-mêmes
+        // la manette : en général on ne fait rien, sinon chaque bouton compterait deux fois.
+        // Pour un jeu à compléter (joystickToGame, ex. SuperTux), les boutons de la vraie
+        // manette qui ont une touche dans joyKeys l'envoient (A et X pour SuperTux).
+        // Le stick et la croix restent lus par le jeu lui-même.
+        // (Seulement en 1 joueur : à 2, chaque Joy-Con est lu directement par le jeu.)
+        else if (gameWindow.joystickToGame() && !BetterJoy::isSeparated() &&
+                 (e.type == sf::Event::JoystickButtonPressed || e.type == sf::Event::JoystickButtonReleased) &&
+                 (int)e.joystickButton.joystickId == padId) {
             Pad pad;
-            if (e.type == sf::Event::JoystickMoved && (int)e.joystickMove.joystickId == padId &&
-                e.joystickMove.axis == sf::Joystick::Z) {
-                // ZL et ZR arrivent sur un seul axe Z : ZL pousse vers +, ZR vers -
-                pressTrigger(Pad::ZL, e.joystickMove.position > 50);
-                pressTrigger(Pad::ZR, e.joystickMove.position < -50);
-            }
-            else if ((e.type == sf::Event::JoystickButtonPressed || e.type == sf::Event::JoystickButtonReleased) &&
-                     (int)e.joystickButton.joystickId == padId && joystickToPad(e.joystickButton.button, pad)) {
-                bool down = e.type == sf::Event::JoystickButtonPressed;
-                if (pad == Pad::L || pad == Pad::ZL || pad == Pad::R || pad == Pad::ZR)
-                    pressTrigger(pad, down);
-                else if (down)
-                    gameWindow.pressButton(pad);
+            if (joystickToPad(e.joystickButton.button, pad)) {
+                if (e.type == sf::Event::JoystickButtonPressed)
+                    gameWindow.pressJoy(pad);        // touche enfoncée tant que le bouton l'est
                 else
-                    gameWindow.releaseButton(pad);
+                    gameWindow.releaseJoy(pad);
             }
-            else if (e.type == sf::Event::JoystickMoved)
-                handleJoystick(e);                   // le stick = la croix
         }
     }
 
@@ -755,6 +748,10 @@ public:
             repeatStick(dt);                  // V3 : stick / croix tenus = répétition
             checkHomeCombo(dt);               // V3 : - et + tenus 1 s = HOME
         }
+        // V3 : on quitte la console en mode 2 joueurs : on remet les Joy-Con réunis,
+        // pour que tout soit comme avant au prochain lancement.
+        if (BetterJoy::exists() && BetterJoy::isSeparated())
+            BetterJoy::setSeparated(false);
     }
 };
 

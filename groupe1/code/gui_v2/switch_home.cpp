@@ -3,6 +3,7 @@
 
 #include <cmath>
 #include <string>
+#include "controllers.cpp"
 #include "home.cpp"
 
 // L'accueil de la Switch, dans l'ordre où il apparaît :
@@ -15,7 +16,8 @@
 // Tout est dessiné par notre code, dans le style de la console (aucune image copiée).
 class SwitchHome : public HomeMenu {
 private:
-    enum class Phase { Attach, Lock, Unlock, Home, Launch, Sleep };
+    enum class Phase { Attach, Lock, Unlock, Home, Launch, Sleep, Controllers };
+    ControllerScreen controllers;    // V3 : l'écran « Manettes » (1 ou 2 joueurs)
     Phase phase = Phase::Attach;
     float time = 0;              // temps passé dans la phase actuelle (secondes)
     float clock = 0;             // temps total (pour les clignotements)
@@ -125,6 +127,12 @@ private:
         if (selectedIcon == ICON_COUNT - 1) {
             playSound(Sfx::Click);
             setPhase(Phase::Sleep);      // mise en veille : écran noir
+            return HomeAction::None;
+        }
+        if (selectedIcon == 3) {         // V3 : « Manettes » : 1 ou 2 joueurs
+            playSound(Sfx::Select);
+            controllers.open();
+            setPhase(Phase::Controllers);
             return HomeAction::None;
         }
         showToast("Pas disponible dans cette démo");
@@ -319,6 +327,14 @@ public:
         }
         else if (phase == Phase::Unlock && time > UNLOCK)
             setPhase(Phase::Home);
+        else if (phase == Phase::Controllers) {   // V3 : écran « Manettes »
+            controllers.update(dt);
+            if (controllers.isClosed()) {
+                playSound(Sfx::Select);
+                fadeIn = 0.3f;
+                setPhase(Phase::Home);
+            }
+        }
         else if (phase == Phase::Launch && time > LAUNCH) {
             setPhase(Phase::Home);
             if (selectedTile == LIFE) {
@@ -332,6 +348,11 @@ public:
 
     HomeAction onButton(Button b) override {
         switch (phase) {
+            case Phase::Controllers:     // V3 : l'écran « Manettes » reçoit les boutons
+                if (b == Button::Left || b == Button::Right)
+                    playSound(Sfx::Tick);
+                controllers.onButton(b);
+                break;
             case Phase::Attach:          // un bouton passe l'animation
                 setPhase(Phase::Lock);
                 break;
@@ -434,6 +455,10 @@ public:
         }
         if (phase == Phase::Launch) {
             drawLaunch(t);
+            return;
+        }
+        if (phase == Phase::Controllers) {        // V3
+            controllers.draw(t);
             return;
         }
         drawHome(t);

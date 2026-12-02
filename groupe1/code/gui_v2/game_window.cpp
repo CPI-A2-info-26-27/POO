@@ -316,6 +316,14 @@ public:
         sendKey(keys.keyOf(p), false);
     }
 
+    // V3 : un bouton de la VRAIE manette est enfoncé / relâché : touche de joyKeys (s'il y en a une).
+    void pressJoy(Pad p) {
+        sendKey(keys.joyKeyOf(p), true);
+    }
+    void releaseJoy(Pad p) {
+        sendKey(keys.joyKeyOf(p), false);
+    }
+
     // La manette doit-elle passer par la table des touches pour ce jeu ?
     bool joystickToGame() const {
         return keys.joystickToGame;
@@ -376,6 +384,8 @@ public:
     void place(sf::WindowHandle, sf::Vector2i, sf::Vector2i) {}
     void pressButton(Pad) {}
     void releaseButton(Pad) {}
+    void pressJoy(Pad) {}
+    void releaseJoy(Pad) {}
     bool joystickToGame() const { return false; }
     bool homeKeyPressed() { return false; }
     void close() {}

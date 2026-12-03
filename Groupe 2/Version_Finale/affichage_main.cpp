@@ -1,6 +1,7 @@
 // Interface graphique du jeu de la vie avec SFML
 // La logique du jeu est dans JDLV.cpp
 // Compilation : g++ -std=c++17 affichage_main.cpp -o jeu_de_la_vie_gui -lsfml-graphics -lsfml-window -lsfml-system
+// Lancement : ./jeu_de_la_vie_gui
 
 #include "JDLV.cpp"
 
